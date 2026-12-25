@@ -6,6 +6,7 @@
   const { clock, span } = Planner;
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const KINDS = { eat: 'A meal', sweet: 'Cafe or dessert', do: 'Something to do' };
+  const PRICES = { free: 'Free', cheap: 'Up to RM20 for two', mid: 'Up to RM40 for two' };
   const DIETS = { jakim: 'JAKIM Halal', muslim: 'Muslim-Owned', friendly: 'Muslim-friendly, not certified' };
   const BADGE = { jakim: 'Halal', muslim: 'Muslim-owned', friendly: 'Muslim-friendly', none: 'Not stated' };
   const DIET_FILTER = { all: 'Anything', friendly: 'Muslim-friendly or better', muslim: 'Muslim-owned or certified', jakim: 'JAKIM certified only' };
@@ -43,7 +44,13 @@
   let custom = store.get('custom', []).map(upgrade);
   const status = store.get('status', {});               // { placeId: 'want' | 'been' }
   const all = () => [...custom.map(full), ...BUILT_IN];
-  const byId = id => all().find(p => p.id === id);
+  const index = new Map(BUILT_IN.map(p => [p.id, p]));
+  const byId = id => index.get(id) ?? all().find(p => p.id === id);
+
+  /* RM for two: the least you can spend at a place, and the range as text */
+  const least = p => Math.min(p.cost, p.low?.[0] ?? p.cost, p.visit ?? p.cost);
+  const priceText = p => !p.cost ? 'Free' : least(p) === p.cost ? rm(p.cost) + ' for two' : `${least(p) ? rm(least(p)) : 'Free'} to ${rm(p.cost)} for two`;
+  const PRICE_OK = { all: () => true, free: p => least(p) === 0, cheap: p => least(p) <= 20, mid: p => least(p) <= 40 };
 
   /* ---------- Photos: files and credits are in photos.js ---------- */
   const PLAIN = { eat: '<path d="M14 34h36a18 14 0 0 1-36 0zM10 34h44M24 26c-3-4 3-6 0-10M32 26c-3-4 3-6 0-10M40 26c-3-4 3-6 0-10"/>', sweet: '<path d="M16 26h28v10a14 12 0 0 1-28 0zM44 28h4a5 5 0 0 1 0 11h-5M12 52h36M26 20c-2-3 2-5 0-8M34 20c-2-3 2-5 0-8"/>', do: '<path d="M32 54S15 38 15 26a17 17 0 0 1 34 0c0 12-17 28-17 28z"/><circle cx="32" cy="26" r="6"/>' };
@@ -70,7 +77,7 @@
     fuel: store.get('fuel', 'budi') === 'full' ? 'full' : 'budi'
   };
   let here = null;                     // GPS position, kept in memory only
-  let plans = [], active = 'see', open = null, undo = null, view = 'plan', region = 'all', kind = 'all', editing = null;
+  let plans = [], active = 'see', open = null, undo = null, view = 'plan', region = 'all', kind = 'all', price = 'all', editing = null;
 
   /* The trip in the form planner.js wants */
   const forPlanner = () => ({
@@ -93,8 +100,8 @@
   }
 
   /* ---------- Google Maps links ---------- */
-  const PLACE_TAIL = { kl: 'Kuala Lumpur', pj: 'Selangor', west: 'Selangor', south: 'Malaysia', coast: 'Selangor' };
-  const query = p => p.custom && p.pinned ? `${p.lat},${p.lng}` : [p.name, p.where, PLACE_TAIL[p.region]].filter(Boolean).join(', ');
+  const tail = r => ({ kl: 'Kuala Lumpur', south: 'Malaysia', gombak: 'Malaysia', ampang: 'Malaysia', kajang: 'Malaysia' })[r] || 'Selangor';
+  const query = p => p.custom && p.pinned ? `${p.lat},${p.lng}` : [p.name, p.where, tail(p.region)].filter(Boolean).join(', ');
   function directions(points) {
     const q = new URLSearchParams({ api: 1, travelmode: 'driving', destination: points.at(-1) });
     if (points[0]) q.set('origin', points[0]);          // left out, Google starts from where you are
@@ -135,7 +142,7 @@
       return `<li class="${i ? 'border-t border-line' : ''}"><button data-choose="${i}" class="w-full text-left py-2.5 flex items-center gap-4 transition-colors duration-150 hover:bg-surface">
         ${photo(o.place, '!w-[72px] shrink-0')}
         <span class="min-w-0 flex-1"><span class="block font-medium leading-5">${esc(o.place.name)}</span>
-          <span class="block text-[13px] text-stone">${esc(o.place.tag)}, ${span(o.leg.min)} away${status[o.place.id] === 'want' ? ', Nak Pergi' : ''}</span></span>
+          <span class="block text-[13px] text-stone">${esc(o.place.tag)}, ${span(o.leg.min)} away${status[o.place.id] === 'want' ? ', Nak Pergi' : ''}${o.low ? ', cheap order' : ''}</span></span>
         <span class="text-right text-[13px] shrink-0 num">${base === 'add' ? (extra > 0 ? '+RM' + extra : 'Free') : extra > 0 ? '+RM' + extra : extra < 0 ? '\u2212RM' + -extra : 'Same price'}${o.over ? '<span class="block text-matcha">Over budget</span>' : ''}</span>
       </button></li>`; }).join('')}</ul>`;
   }
@@ -158,6 +165,7 @@
     const spare = t.end - s.finish, names = s.items.map(i => query(i.place));
     const rows = s.items.map((it, i) => {
       const p = it.place, wait = it.start - it.arrive, gap = it.stop.gap, food = p.kinds.includes('eat') || p.kinds.includes('sweet');
+      const low = Planner.hasLow(p, it.stop.role), cheap = low && it.stop.low, other = low && rm(Planner.priceOf(p, it.stop.role, !cheap) * t.people / 2);
       return `<li>
         ${gap ? `<div class="pt-3 pl-[124px] sm:pl-[224px]"><p class="text-[14px]">${span(gap * 60)} free. <button data-fill="${i}" aria-expanded="${open === 'fill' + i}" class="link min-h-9 font-medium">${open === 'fill' + i ? 'Never mind' : 'Add a stop here'}</button></p></div>${open === 'fill' + i ? choiceList(choices, 'add') : ''}` : ''}
         ${legRow(it.leg, i ? names[i - 1] : homeQuery(), names[i])}
@@ -167,8 +175,9 @@
             <p class="text-[13px] text-stone num">${clock(it.start)} to ${clock(it.leave)}</p>
             <h3 class="font-serif text-[24px] sm:text-[28px] leading-[1.1] break-words"><button data-open="${esc(p.id)}" class="text-left underline decoration-transparent decoration-1 underline-offset-4 hover:decoration-ink transition-colors duration-150">${esc(p.name)}</button></h3>
             <p class="mt-1 text-[14px]"><span class="num">${it.cost ? rm(it.cost) : 'Free'}</span><span class="text-stone">, ${esc(p.tag)}</span>${food ? ` <span class="${p.diet === 'none' ? 'text-stone' : 'text-matcha'} whitespace-nowrap">${esc(p.badge || BADGE[p.diet])}</span>` : ''}</p>
+            ${low ? `<p class="text-[14px] text-stone max-w-[52ch]">${cheap ? `<span class="text-ink">Order:</span> ${esc(p.low[1])}` : esc(p.costNote)}</p>` : ''}
             ${it.warn ? `<p class="text-[14px] font-medium text-matcha">${it.warn}${wait > 0.5 && it.warn.includes('early') ? `, by ${span(Math.round(wait * 12) * 5)}` : ''}</p>` : ''}
-            <p class="flex gap-5 text-[14px]"><button data-swap="${i}" aria-expanded="${open === i}" class="link min-h-11 font-medium">${open === i ? 'Keep this one' : 'Swap'}</button>
+            <p class="flex flex-wrap gap-x-5 text-[14px]">${low ? `<button data-order="${i}" aria-label="${cheap ? 'Normal' : 'Cheaper'} order at ${esc(p.name)}, ${other}" class="link min-h-11 font-medium num">${cheap ? 'Normal' : 'Cheaper'}, ${other === 'RM0' ? 'free' : other}</button>` : ''}<button data-swap="${i}" aria-expanded="${open === i}" class="link min-h-11 font-medium">${open === i ? 'Keep this one' : 'Swap'}</button>
               <button data-remove="${i}" class="link min-h-11 text-stone" aria-label="Remove ${esc(p.name)}">Remove</button></p>
           </div>
         </div>
@@ -206,7 +215,7 @@
     const t = forPlanner(), s = Planner.schedule(t, current().stops, byId);
     return [`${fromName()} to ${REGIONS[trip.to].name}, ${longDate(trip.date)}`, '',
       `${clock(t.start)}  Leave ${fromName()}`,
-      ...s.items.map(i => `${clock(i.start)}  ${i.place.name}, ${i.place.where || REGIONS[i.place.region].name} (${i.cost ? rm(i.cost) : 'free'}, ${span(i.leg.min)} ${i.leg.walk ? 'walk' : 'drive'})`),
+      ...s.items.map(i => `${clock(i.start)}  ${i.place.name}, ${i.place.where || REGIONS[i.place.region].name} (${i.cost ? rm(i.cost) : 'free'}, ${span(i.leg.min)} ${i.leg.walk ? 'walk' : 'drive'})${i.stop.low && Planner.hasLow(i.place, i.stop.role) ? `\n      Order: ${i.place.low[1]}` : ''}`),
       `${clock(s.finish)}  Home`, '', `About ${rm(s.total)} for ${t.people}, ${km(s.km)}. Times are estimates.`,
       directions([trip.from === 'me' ? '' : homeQuery(), ...s.items.map(i => query(i.place))])].join('\n');
   }
@@ -260,21 +269,21 @@
   };
 
   function renderPlaces() {
-    const list = all().filter(p => (view === 'all' || status[p.id] === view) && (region === 'all' || p.region === region) && (kind === 'all' || p.kinds.includes(kind)));
-    const row = (key, name, opts, on) => `<div role="group" aria-label="${name}" class="no-bar flex gap-6 overflow-x-auto border-b border-line">${Object.entries({ all: name === 'Area' ? 'All areas' : 'Everything', ...opts }).map(([k, v]) =>
+    const list = all().filter(p => (view === 'all' || status[p.id] === view) && (region === 'all' || p.region === region) && (kind === 'all' || p.kinds.includes(kind)) && PRICE_OK[price](p));
+    const row = (key, name, opts, on) => `<div role="group" aria-label="${name}" class="no-bar flex gap-6 overflow-x-auto border-b border-line">${Object.entries({ all: { Area: 'All areas', Type: 'Everything', Price: 'Any price' }[name], ...opts }).map(([k, v]) =>
       `<button class="tab" data-${key}="${k}" aria-pressed="${on === k}">${esc(v)}</button>`).join('')}</div>`;
     const scroll = [...document.querySelectorAll('#filters .no-bar')].map(e => e.scrollLeft);
-    $('filters').innerHTML = row('region', 'Area', Object.fromEntries(Object.entries(REGIONS).map(([k, r]) => [k, r.name])), region) + row('kind', 'Type', KINDS, kind);
+    $('filters').innerHTML = row('region', 'Area', Object.fromEntries(Object.entries(REGIONS).map(([k, r]) => [k, r.name])), region) + row('kind', 'Type', KINDS, kind) + row('price', 'Price', PRICES, price);
     document.querySelectorAll('#filters .no-bar').forEach((e, i) => e.scrollLeft = scroll[i] || 0);
     $('count').textContent = list.length ? `${list.length} ${list.length === 1 ? 'place' : 'places'}${view === 'want' ? ', suggested first in your plans' : view === 'been' ? ', left out of new plans' : ''}`
-      : view === 'want' ? 'Nothing here yet. Save a place with its bookmark and plans will suggest it first.' : view === 'been' ? 'Nothing here yet. Mark a place as Dah Pergi and plans will leave it out.' : 'Nothing matches both filters.';
+      : view === 'want' ? 'Nothing here yet. Save a place with its bookmark and plans will suggest it first.' : view === 'been' ? 'Nothing here yet. Mark a place as Dah Pergi and plans will leave it out.' : 'Nothing matches these filters.';
     $('grid').hidden = !list.length;
     $('grid').innerHTML = list.map(p => `
       <li data-open="${esc(p.id)}" class="group cursor-pointer min-w-0">
         ${photo(p)}
         <div class="flex items-start justify-between gap-1 pt-3">
           <h2 class="font-serif text-[21px] sm:text-[25px] leading-[1.1] break-words min-w-0"><button data-open="${esc(p.id)}" class="text-left underline decoration-transparent decoration-1 underline-offset-4 group-hover:decoration-ink transition-colors duration-150">${esc(p.name)}</button></h2>${saveButton(p)}</div>
-        <p class="mt-1 text-[14px]"><span class="num">${p.cost ? rm(p.cost) + ' for two' : 'Free'}</span><span class="text-stone">, ${esc(p.tag)}</span></p>
+        <p class="mt-1 text-[14px]"><span class="num">${priceText(p)}</span><span class="text-stone">, ${esc(p.tag)}</span></p>
         ${p.diet === 'none' ? '' : `<p class="text-[13px] text-matcha">${esc(BADGE[p.diet])}</p>`}
       </li>`).join('');
   }
@@ -300,7 +309,8 @@
           <button data-set="want" aria-pressed="${st === 'want'}" class="chip !min-h-11">Nak Pergi</button>
           <button data-set="been" aria-pressed="${st === 'been'}" class="chip !min-h-11">Dah Pergi</button>
         </div>
-        ${block('Cost for two', `<p class="num">${p.cost ? rm(p.cost) : 'Free'}</p>${p.costNote ? `<p class="text-stone">${esc(p.costNote)}</p>` : ''}`)}
+        ${block('Cost for two', `<p class="num">${p.cost ? rm(p.cost) : 'Free'}${p.visit === 0 ? ', or free just to walk around' : ''}</p>${p.costNote ? `<p class="text-stone">${esc(p.costNote)}</p>` : ''}`)}
+        ${block('Cheap order', p.low ? `<p>${esc(p.low[1])}</p><p class="text-stone">${p.low[0] ? `About <span class="num">${rm(p.low[0])}</span> for two` : 'Free'}. ${esc(p.low[2] || 'Our estimate')}.</p>` : '')}
         ${block('Dietary', `<p class="font-medium">${esc(DIETS[p.diet] || p.badge || 'Not stated')}</p>${p.dietNote ? `<p class="text-stone">${esc(p.dietNote)}</p>` : ''}`)}
         ${block('Hours', `<p class="num !whitespace-normal">${esc(hoursText(p))}</p><p class="text-stone">${esc(closedText(p) || 'No regular closing day')}</p>`)}
         ${block('Best time', p.best ? `<span class="num">${clock(p.best[0])} to ${clock(p.best[1])}</span>` : '')}
@@ -347,8 +357,10 @@
     if (d.view) return redraw(b, () => { view = d.view; render(); });
     if (d.plan) return redraw(b, () => { active = d.plan; open = undo = null; save(); render(); });
     if (d.region) return redraw(b, () => { region = d.region; render(); });
+    if (d.price) return redraw(b, () => { price = d.price; render(); });
     if (d.kind) return redraw(b, () => { kind = d.kind; render(); });
     if (d.swap) return redraw(b, () => { open = open === +d.swap ? null : +d.swap; render(); });
+    if (d.order) return redraw(b, () => change(Planner.reorder(plan.stops, +d.order)));
     if ('add' in d) return redraw(b, () => { open = open === 'add' ? null : 'add'; render(); });
     if (d.fill) return redraw(b, () => { open = open === 'fill' + d.fill ? null : 'fill' + d.fill; render(); });
     if (d.choose) { const i = slot(); change(choices[+d.choose].stops); return document.querySelector(`[data-swap="${i}"]`)?.focus({ preventScroll: true }); }
@@ -482,7 +494,7 @@
     custom = editing ? custom.map(x => x.id === spot.id ? spot : x) : [spot, ...custom];
     const kept = store.set('custom', custom);
     if (!editing) { store.drop('draft'); status[spot.id] = 'want'; store.set('status', status); }   // so plans suggest it first
-    $('drawer').close(); view = editing ? view : 'want'; region = kind = 'all'; render();
+    $('drawer').close(); view = editing ? view : 'want'; region = kind = price = 'all'; render();
     if (!kept) $('count').textContent = 'Added for now, but this browser is blocking storage, so it will be gone on reload.';
   });
   $('addBtn').onclick = () => openForm();
