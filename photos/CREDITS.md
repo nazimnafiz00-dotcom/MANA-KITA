@@ -32,16 +32,16 @@ All from Wikimedia Commons, cropped to 4:3 and made smaller. Each photo keeps it
 | taman-tasik-shah-alam.jpg | [Shah Alam Lake Gardens, Selangor](https://commons.wikimedia.org/wiki/File:Shah_Alam_Lake_Gardens,_Selangor.jpg) | Conny Sandland | CC BY 2.0 |
 | taman-botani.jpg | [Shah Alam National Botanical Park, the paddy fields](https://commons.wikimedia.org/wiki/File:Shah_Alam_National_Botanical_Park,_the_paddy_fields.jpg) | Wee Hong | CC BY-SA 4.0 |
 | galeri-diraja.jpg | [Sultan Abdul Aziz Royal Gallery (211027)](https://commons.wikimedia.org/wiki/File:Sultan_Abdul_Aziz_Royal_Gallery_%28211027%29.jpg) | *angys* | CC BY-SA 4.0 |
-| i-city.jpg | [Digital Lights - iCity Shah Alam, Malaysia (1)](https://commons.wikimedia.org/wiki/File:Digital_Lights_-_iCity_Shah_Alam,_Malaysia_%281%29.jpg) | Frostpolar | CC BY-SA 4.0 |
+| i-city.jpg | [Shah Alam - i-City 0005](https://commons.wikimedia.org/wiki/File:Shah_Alam_-_i-City_0005.jpg) | Stefan Fussan | CC BY-SA 3.0 |
 | cruise-putrajaya.jpg | [Cruise Tasik Putrajaya (260870003)](https://commons.wikimedia.org/wiki/File:Cruise_Tasik_Putrajaya_%28260870003%29.jpeg) | Budhi Darma | CC BY-SA 3.0 |
 | icescape.jpg | [IOI City Mall Ice Rink](https://commons.wikimedia.org/wiki/File:IOI_City_Mall_Ice_Rink.jpg) | PulauKakatua19 | CC BY-SA 4.0 |
-| botani-putrajaya.jpg | [Botanical Garden in Putrajaya, Malaysia 02](https://commons.wikimedia.org/wiki/File:Botanical_Garden_in_Putrajaya,_Malaysia_02.jpg) | Frostpolar | CC BY-SA 4.0 |
+| botani-putrajaya.jpg | [Botanical Garden in Putrajaya, Malaysia 14](https://commons.wikimedia.org/wiki/File:Botanical_Garden_in_Putrajaya,_Malaysia_14.jpg) | Frostpolar | CC BY-SA 4.0 |
 | bookxcess-cyberjaya.jpg | [Bookxcess The Starling (220115)](https://commons.wikimedia.org/wiki/File:Bookxcess_The_Starling_%28220115%29.jpg) | *angys* | CC BY-SA 4.0 |
 | umai-cafe.jpg | [Pisang goreng (fried bananas)](https://commons.wikimedia.org/wiki/File:Pisang_goreng_%28fried_bananas%29.jpg) | Wiki Farazi | CC BY-SA 4.0 |
 | mohd-chan-putrajaya.jpg | [IndonesianFood SapoTauhu](https://commons.wikimedia.org/wiki/File:IndonesianFood_SapoTauhu.JPG) | Jpatokal | CC BY-SA 4.0 |
 | haikaa-kantin.jpg | [Chicken chop,a unique dish of Malaysia](https://commons.wikimedia.org/wiki/File:Chicken_chop,a_unique_dish_of_Malaysia.jpg) | Shadowsnuggles | CC BY-SA 4.0 |
-| kopi-rumah-nenek.jpg | [Cup of coffee on café table](https://commons.wikimedia.org/wiki/File:Cup_of_coffee_on_caf%C3%A9_table.jpg) | Ssu | CC BY-SA 4.0 |
+| kopi-rumah-nenek.jpg | [Caffe Latte at Pulse Cafe](https://commons.wikimedia.org/wiki/File:Caffe_Latte_at_Pulse_Cafe.jpg) | B adger1 | CC0 |
 | ahmad-cafe.jpg | [Nasi Kerabu Biru](https://commons.wikimedia.org/wiki/File:Nasi_Kerabu_Biru.jpg) | Encik Tekateki | CC BY-SA 4.0 |
 | pantai-morib.jpg | [Morib Beach](https://commons.wikimedia.org/wiki/File:Morib_Beach.jpg) | Ajayrb135 | CC BY-SA 4.0 |
-| bukit-jugra.jpg | [Bukit Jugra 1](https://commons.wikimedia.org/wiki/File:Bukit_Jugra_1.jpg) | Wiki Farazi | CC0 |
+| bukit-jugra.jpg | [Jugra Hill 1](https://commons.wikimedia.org/wiki/File:Jugra_Hill_1.jpg) | Slleong | CC0 |
 | mah-meri.jpg | [Mah Meri spider spirit mask (6346812079)](https://commons.wikimedia.org/wiki/File:Mah_Meri_spider_spirit_mask_%286346812079%29.jpg) | Tessa Houghton from Kuala Lumpur, New Zealand | CC BY 2.0 |
