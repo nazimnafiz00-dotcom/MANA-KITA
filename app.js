@@ -11,6 +11,8 @@
   const DIET_FILTER = { all: 'Anything', friendly: 'Muslim-friendly or better', muslim: 'Muslim-owned or certified', jakim: 'JAKIM certified only' };
   const FUEL = { budi: [1.99, 'RM1.99 with BUDI95'], full: [3.37, 'RM3.37 unsubsidised'] };
 
+  const BUDGET = Object.fromEntries([['0', 'No limit'], ...[50, 80, 100, 150, 200, 250, 300, 400, 500, 700].map(n => [n, 'RM' + n])]);
+
   /* ---------- Storage: may be missing or blocked, so always guarded ---------- */
   const store = {
     get(k, or) { try { return JSON.parse(localStorage.getItem('manakita.' + k)) ?? or; } catch { return or; } },
@@ -58,7 +60,7 @@
     from: TOWNS[saved.from] ? saved.from : store.get('origin', 's') === 'b' ? 'banting' : 'shah-alam',
     to: REGIONS[saved.to] ? saved.to : 'kl',
     date: dates[saved.date] ? saved.date : nextSaturday,
-    start: saved.start ?? 11, end: saved.end ?? 23, people: saved.people ?? 2,
+    start: saved.start ?? 11, end: saved.end ?? 23, people: saved.people ?? 2, budget: BUDGET[saved.budget] ? saved.budget : 0,
     diet: DIET_FILTER[saved.diet] ? saved.diet : 'all', rain: !!saved.rain, seed: saved.seed ?? 0,
     fuel: store.get('fuel', 'budi') === 'full' ? 'full' : 'budi'
   };
@@ -68,7 +70,7 @@
   /* The trip in the form planner.js wants */
   const forPlanner = () => ({
     from: trip.from === 'me' ? here : TOWNS[trip.from], to: { id: trip.to, ...REGIONS[trip.to] },
-    day: dayOf(trip.date), start: trip.start, end: trip.end, home: true, people: trip.people,
+    day: dayOf(trip.date), start: trip.start, end: trip.end, home: true, people: trip.people, budget: trip.budget,
     price: FUEL[trip.fuel][0], diet: trip.diet, rain: trip.rain, seed: trip.seed, status
   });
   const current = () => plans.find(p => p.id === active);
@@ -126,7 +128,7 @@
         <span class="min-w-0 flex-1"><span class="block font-medium">${esc(o.place.name)}${status[o.place.id] === 'want' ? ' <span class="text-matcha font-normal">Nak Pergi</span>' : ''}</span>
           <span class="block text-[13px] text-stone">${esc(o.place.tag)}, ${esc(o.place.where || REGIONS[o.place.region].name)}</span></span>
         <span class="text-right text-[13px] text-stone shrink-0 num">${o.leg.walk ? span(o.leg.min) + ' walk' : span(o.leg.min) + ', ' + km(o.leg.km)}
-          <span class="block text-ink">${base === 'add' || Math.round(o.extra) ? `${o.extra >= 0 ? 'RM' + Math.round(o.extra) + ' more' : 'RM' + Math.round(-o.extra) + ' less'}` : 'Same price'}</span></span>
+          <span class="block text-ink">${base === 'add' || Math.round(o.extra) ? `${o.extra >= 0 ? 'RM' + Math.round(o.extra) + ' more' : 'RM' + Math.round(-o.extra) + ' less'}` : 'Same price'}</span>${o.over ? '<span class="block text-matcha">Over budget</span>' : ''}</span>
       </button></li>`).join('')}</ul>`;
   }
 
@@ -139,11 +141,11 @@
     }
     const s = Planner.schedule(t, plan.stops, byId), spare = t.end - s.finish;
     if (!plan.stops.length && open !== 'add') {
-      $('plan').innerHTML = `<div class="py-16"><p class="font-serif text-[28px] leading-tight">Nothing fits this trip.</p><p class="mt-2 text-stone max-w-[46ch]">Try a longer day, a different food setting, or untick the rainy day box.</p>
+      $('plan').innerHTML = `<div class="py-16"><p class="font-serif text-[28px] leading-tight">Nothing fits this trip.</p><p class="mt-2 text-stone max-w-[46ch]">${t.budget ? `RM${t.budget} for ${t.people} may be too tight once petrol and toll are paid. Try a higher budget or a closer area.` : 'Try a longer day, a different food setting, or untick the rainy day box.'}</p>
         <button data-undo class="btn mt-6" ${undo ? '' : 'hidden'}>Undo</button></div>`;
       return s;
     }
-    if (open !== null) choices = Planner.options(t, all(), byId, plan.stops, open === 'add' ? plan.stops.length : open, open === 'add');
+    if (open !== null) choices = Planner.options(t, all(), byId, plan.stops, open === 'add' ? plan.stops.length : typeof open === 'string' ? +open.slice(4) : open, typeof open === 'string');
 
     const mark = (time, pin, body) => `<div class="grid grid-cols-[62px_28px_1fr] sm:grid-cols-[88px_28px_1fr] gap-x-3 items-start"><p class="num text-[14px] pt-0.5">${time}</p>${pin}<div class="min-w-0">${body}</div></div>`;
     const pin = (n, home) => `<span class="pin ${home ? 'pin-home' : ''}" aria-hidden="true">${n}</span>`;
@@ -151,7 +153,7 @@
     const rows = s.items.map((it, i) => {
       const p = it.place, prev = i ? query(s.items[i - 1].place) : homeQuery();
       const wait = it.start - it.arrive, gap = it.stop.gap;
-      return `<li>${gap ? `<p class="pl-[114px] sm:pl-[131px] pt-3 text-[13px] text-stone">${span(gap * 60)} free before setting off</p>` : ''}
+      return `<li>${gap ? `<p class="pl-[114px] sm:pl-[131px] pt-3 text-[13px] text-stone">${span(gap * 60)} free first. <button data-fill="${i}" aria-expanded="${open === 'fill' + i}" class="link min-h-9 text-ink font-medium">${open === 'fill' + i ? 'Never mind' : 'Add a stop here'}</button></p>${open === 'fill' + i ? `<div class="pl-[114px] sm:pl-[131px] pb-3">${choiceList(choices, 'add')}</div>` : ''}` : ''}
         ${legRow(it.leg, prev, query(p))}
         ${mark(`${clock(it.start)}<span class="block text-stone text-[13px]">to ${clock(it.leave)}</span>`, pin(i + 1), `
           <div class="flex items-start justify-between gap-4">
@@ -196,6 +198,7 @@
           ${line('Toll, estimated', 'RM' + s.toll.toFixed(2))}
           <div class="flex justify-between items-baseline gap-6 py-3 border-t border-ink"><dt class="font-medium">Total</dt><dd class="num text-[22px] font-medium text-matcha">${rm(s.total)}</dd></div>
         </dl>
+        ${t.budget ? `<p class="font-medium">${s.total > t.budget ? `RM${Math.ceil(s.total - t.budget)} over your RM${t.budget} budget. Swap or remove a stop.` : `RM${Math.floor(t.budget - s.total)} left from your RM${t.budget} budget.`}</p>` : ''}
         <p class="text-[14px] text-stone num !whitespace-normal">${t.people > 1 ? `About ${rm(s.total / t.people)} each. ` : ''}${span(s.min)} on the road in total.</p>
       </section>`;
     return s;
@@ -355,8 +358,9 @@
     if (d.kind) return redraw(b, () => { kind = d.kind; render(); });
     if (d.swap) return redraw(b, () => { open = open === +d.swap ? null : +d.swap; render(); });
     if ('add' in d) return redraw(b, () => { open = open === 'add' ? null : 'add'; render(); });
-    if (d.choose) { const i = open === 'add' ? plan.stops.length : open; change(choices[+d.choose].stops); return document.querySelector(`[data-swap="${i}"]`)?.focus({ preventScroll: true }); }
-    if (d.remove) { change(plan.stops.filter((_, i) => i !== +d.remove)); return document.querySelector('[data-undo]')?.focus({ preventScroll: true }); }
+    if (d.fill) return redraw(b, () => { open = open === 'fill' + d.fill ? null : 'fill' + d.fill; render(); });
+    if (d.choose) { const i = open === 'add' ? plan.stops.length : typeof open === 'string' ? +open.slice(4) : open; change(choices[+d.choose].stops); return document.querySelector(`[data-swap="${i}"]`)?.focus({ preventScroll: true }); }
+    if (d.remove) { change(Planner.remove(forPlanner(), plan.stops, byId, +d.remove)); return document.querySelector('[data-undo]')?.focus({ preventScroll: true }); }
     if ('undo' in d && undo) { plans.find(p => p.id === undo.id).stops = undo.stops; undo = null; open = null; save(); return render(); }
     if ('shuffle' in d) return redraw(b, () => { trip.seed++; replan(); });
     if ('copy' in d) {
@@ -399,6 +403,7 @@
     $('t-start').innerHTML = times(6, 21); $('t-start').value = trip.start;
     $('t-end').innerHTML = times(9, 26); $('t-end').value = trip.end;
     $('t-people').innerHTML = range(1, 8, 1).map(n => `<option>${n}</option>`).join(''); $('t-people').value = trip.people;
+    $('t-budget').innerHTML = options(BUDGET, trip.budget);
     $('t-diet').innerHTML = options(DIET_FILTER, trip.diet);
     $('t-fuel').innerHTML = options(Object.fromEntries(Object.entries(FUEL).map(([k, f]) => [k, f[1]])), trip.fuel);
     $('t-rain').checked = trip.rain;
@@ -421,8 +426,8 @@
         here = { ...at, name: 'Your location', zone: town.zone }; trip.from = 'me'; note(''); replan();
       }, () => back('Your location is not available here. Choose the nearest town instead.'), { timeout: 10000 });
     }
-    trip[key] = key === 'rain' ? el.checked : ['start', 'end', 'people'].includes(key) ? +el.value : el.value;
-    if (key === 'people' || key === 'fuel') { save(); return render(); }      // same plan, new prices
+    trip[key] = key === 'rain' ? el.checked : ['start', 'end', 'people', 'budget'].includes(key) ? +el.value : el.value;
+    if (!trip.budget && (key === 'people' || key === 'fuel')) { save(); return render(); }      // same plan, new prices
     trip.seed = 0; replan();
   });
 

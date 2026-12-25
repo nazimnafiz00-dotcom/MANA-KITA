@@ -64,6 +64,32 @@ test('swapping keeps the day on time, and prices add up', () => {
   });
 });
 
+test('a budget is never exceeded, and people count towards it', () => {
+  for (const from of Object.values(TOWNS)) for (const [id, r] of Object.entries(REGIONS))
+    for (const budget of [50, 100, 200, 400]) for (const people of [2, 4]) {
+      const t = trip({ from, to: { id, ...r }, budget, people });
+      for (const p of P.plans(t, all)) if (p.stops.length) {
+        const s = P.schedule(t, p.stops, byId);
+        assert.ok(s.total <= budget && !s.late);
+        assert.ok(!s.items.some(i => i.warn.startsWith('Closed')));
+      }
+    }
+  // The example trip still gets a full day, with two meals, on RM150
+  const t = trip({ budget: 150 });
+  for (const p of P.plans(t, all)) {
+    assert.ok(p.stops.length >= 5, p.id + ' ' + p.stops.length);
+    assert.equal(p.stops.filter(s => s.role === 'eat').length, 2, p.id);
+  }
+});
+
+test('removing a stop leaves the evening where it was, unless the day runs late', () => {
+  const t = trip(), stops = P.plans(t, all)[0].stops, before = P.schedule(t, stops, byId);
+  const after = P.schedule(t, P.remove(t, stops, byId, 2), byId);
+  assert.ok(Math.abs(after.items.at(-1).start - before.items.at(-1).start) < 0.75);
+  const tight = { ...t, end: before.finish - 1 };
+  assert.ok(P.schedule(tight, P.remove(tight, stops, byId, 2), byId).finish < before.finish - 0.5);
+});
+
 test('visited places are skipped, food scales with people, petrol does not', () => {
   const t = trip(), first = P.plans(t, all)[0].stops;
   const again = P.plans(trip({ status: { [first[0].id]: 'been' } }), all);

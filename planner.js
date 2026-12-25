@@ -50,7 +50,8 @@ const Planner = (() => {
   const hours = (p, day) => (p.by && p.by[day]) || p.open;
 
   /* Walk through the day and work out every time, distance and cost.
-     trip: { from, end, start, day, home, people, price }              */
+     trip: { from, to, start, end, day, home, people, price, budget }
+     budget is the most the whole trip may cost in RM; 0 means no limit. */
   function schedule(trip, stops, byId) {
     let t = trip.start, here = trip.from, km = 0, min = 0, toll = 0, spend = 0;
     const items = stops.map(s => {
@@ -159,21 +160,67 @@ const Planner = (() => {
     return stops;
   }
 
+  /* Keep stop k at the time it had before, turning any slack into free time.
+     Without this, dropping a stop drags dinner and night stops too early. */
+  function settle(trip, stops, byId, k, was) {
+    if (!stops[k]) return stops;
+    const next = stops.map((s, j) => j === k ? { id: s.id, role: s.role } : s);
+    const gap = Math.floor((was - schedule(trip, next, byId).items[k].arrive) * 4 + 0.001) / 4;
+    if (gap >= 0.5) next[k].gap = gap;
+    return next;
+  }
+  /* A day that already runs late closes the hole instead, to get home sooner */
+  function remove(trip, stops, byId, i) {
+    const now = schedule(trip, stops, byId), next = stops.filter((_, j) => j !== i);
+    return now.late || !next[i] ? next : settle(trip, next, byId, i, now.items[i + 1].arrive);
+  }
+
+  /* Bring a day under the budget: swap in cheaper places first, and only
+     drop a stop when no swap helps. Meals are the last thing to go.
+     Any time that frees up is then filled with free or cheap places. */
+  function afford(trip, places, byId, stops) {
+    const sum = x => schedule(trip, x, byId);
+    if (!trip.budget || sum(stops).total <= trip.budget) return stops;
+    while (stops.length && sum(stops).total > trip.budget) {
+      const need = sum(stops).total - trip.budget;
+      const cheaper = stops.flatMap((_, i) => options(trip, places, byId, stops, i, false, 99)).filter(o => o.extra < -0.5);
+      const enough = cheaper.filter(o => -o.extra >= need).sort((a, b) => b.extra - a.extra);
+      const best = enough[0] || cheaper.sort((a, b) => a.extra - b.extra)[0];
+      if (best) { stops = best.stops; continue; }
+      const less = stops.map((s, i) => {
+        const next = remove(trip, stops, byId, i), after = sum(next);
+        return { next, rank: (s.role === 'eat' ? 1e6 : 0) + after.items.filter(x => x.warn).length * 1e4 + after.total };
+      }).sort((a, b) => a.rank - b.rank);
+      stops = less[0].next;
+    }
+    while (stops.length && stops.length < 8) {
+      const sweets = stops.filter(s => s.role === 'sweet').length;
+      const more = [...stops, null].flatMap((_, i) => options(trip, places, byId, stops, i, true, 99))
+        .filter(o => !o.over && (o.role === 'do' || (o.role === 'sweet' && !sweets))).sort((a, b) => b.score - a.score);
+      if (!more.length) break;
+      stops = more[0].stops;
+    }
+    return stops;
+  }
+
   function plans(trip, places) {
     const byId = id => places.find(p => p.id === id), total = stops => schedule(trip, stops, byId).total;
     // The cheap plan chooses first, and is the cheapest of a few attempts
     const tries = [0.35, 0.7, 1.4].map(price => build(trip, places, 'save', [], { price }));
     const most = Math.max(...tries.map(x => x.length));
     let save = tries.filter(x => x.length >= most - 1).sort((a, b) => total(a) - total(b))[0];
+    const fit = stops => afford(trip, places, byId, stops);
+    save = fit(save);
     const ids = stops => stops.map(s => s.id);
-    let see = build(trip, places, 'see', ids(save));
-    const food = build(trip, places, 'food', [...ids(save), ...ids(see)]);
+    let see = fit(build(trip, places, 'see', ids(save)));
+    const food = fit(build(trip, places, 'food', [...ids(save), ...ids(see)]));
     if (see.length >= save.length - 1 && total(see) < total(save)) [see, save] = [save, see];
     const made = {};
     for (const [id, stops] of Object.entries({ see, food, save })) made[id] = { id, name: STYLES[id].name, stops };
     // Where there are few places, two styles can land on the same stops: show those once
     const seen = new Set();
-    return ['save', 'see', 'food'].map(id => made[id]).filter(p => {
+    return ['save', 'see', 'food'].map(id => made[id]).filter((p, i, list) => {
+      if (!p.stops.length && list.some(x => x.stops.length)) return false;
       const key = ids(p.stops).sort().join();
       return !seen.has(key) && seen.add(key);
     }).sort((a, b) => Object.keys(STYLES).indexOf(a.id) - Object.keys(STYLES).indexOf(b.id));
@@ -181,7 +228,7 @@ const Planner = (() => {
 
   /* Choices for stop i (or for a new stop before i when insert is true).
      Only offers places that keep the rest of the day working. */
-  function options(trip, places, byId, stops, i, insert = false) {
+  function options(trip, places, byId, stops, i, insert = false, limit = 6) {
     const now = schedule(trip, stops, byId);
     const before = now.items[i - 1], gap = insert ? 0 : stops[i].gap || 0,
       t = (before ? before.leave : trip.start) + gap, here = before ? before.place : trip.from;
@@ -192,12 +239,14 @@ const Planner = (() => {
     for (const role of roles)
       for (const c of candidates(open, places, { here, t, role, used: stops.map(s => s.id) })) {
         if (found.has(c.place.id)) continue;
-        const next = [...stops]; next.splice(i, insert ? 0 : 1, gap ? { id: c.place.id, role, gap } : { id: c.place.id, role });
+        let next = [...stops]; next.splice(i, insert ? 0 : 1, gap ? { id: c.place.id, role, gap } : { id: c.place.id, role });
+        const after = now.items[insert ? i : i + 1];
+        if (after && !now.late) next = settle(trip, next, byId, i + 1, after.arrive);
         const s = schedule(trip, next, byId);
         if (s.finish > open.end + 0.01 || s.items.filter(x => x.warn).length > bad) continue;
-        found.set(c.place.id, { ...c, role, stops: next, extra: s.total - now.total, finish: s.finish });
+        found.set(c.place.id, { ...c, role, stops: next, extra: s.total - now.total, over: !!trip.budget && s.total > trip.budget, finish: s.finish });
       }
-    return [...found.values()].sort((a, b) => b.score - a.score).slice(0, 6);
+    return [...found.values()].sort((a, b) => b.score - a.score).slice(0, limit);
   }
 
   function clock(t) {
@@ -206,6 +255,6 @@ const Planner = (() => {
   }
   const span = min => min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`;
 
-  return { leg, schedule, plans, options, clock, span, crow, STYLES };
+  return { leg, schedule, plans, options, remove, clock, span, crow, STYLES };
 })();
 if (typeof module !== 'undefined') module.exports = Planner;

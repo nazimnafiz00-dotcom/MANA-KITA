@@ -1,6 +1,6 @@
 # Mana Kita?
 
-Plan a day out around the Klang Valley. Choose where you start, where you want to go, the day, and the hours you have. You get three full-day plans with a map, prices, distances and travel times, and you can swap any stop.
+Plan a day out around the Klang Valley. Choose where you start, where you want to go, the day, the hours you have, and a total budget if you want one. You get three full-day plans with a map, prices, distances and travel times, and you can swap any stop.
 
 It is a plain website: no account, no server, no API key. Everything you save stays in your own browser.
 

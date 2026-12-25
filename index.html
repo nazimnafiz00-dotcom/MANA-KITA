@@ -110,12 +110,13 @@
 <!-- ================= PLANNER ================= -->
 <main id="planner">
   <form id="trip" aria-label="Your trip" class="border-b border-line bg-surface">
-    <div class="mx-auto max-w-[1320px] px-4 sm:px-8 pt-4 pb-2 grid grid-cols-6 lg:grid-cols-[1.3fr_1.5fr_1fr_1fr_1fr] gap-3 max-sm:gap-2">
+    <div class="mx-auto max-w-[1320px] px-4 sm:px-8 pt-4 pb-2 grid grid-cols-6 lg:grid-cols-[1.3fr_1.5fr_1fr_1fr_1fr_1fr] gap-3 max-sm:gap-2">
       <label class="min-w-0 col-span-3 lg:col-span-1"><span class="label">From</span><select id="t-from" class="field max-sm:!px-1.5"></select></label>
       <label class="min-w-0 col-span-3 lg:col-span-1"><span class="label">To</span><select id="t-to" class="field max-sm:!px-1.5"></select></label>
-      <label class="min-w-0 col-span-2 lg:col-span-1"><span class="label">Day</span><select id="t-date" class="field num max-sm:!px-1"></select></label>
-      <label class="min-w-0 col-span-2 lg:col-span-1"><span class="label">Leave at</span><select id="t-start" class="field num max-sm:!px-1.5"></select></label>
-      <label class="min-w-0 col-span-2 lg:col-span-1"><span class="label">Home by</span><select id="t-end" class="field num max-sm:!px-1.5"></select></label>
+      <label class="min-w-0 col-span-3 lg:col-span-1"><span class="label">Day</span><select id="t-date" class="field num max-sm:!px-1"></select></label>
+      <label class="min-w-0 col-span-3 lg:col-span-1 lg:order-last"><span class="label">Total budget</span><select id="t-budget" class="field num max-sm:!px-1.5"></select></label>
+      <label class="min-w-0 col-span-3 lg:col-span-1"><span class="label">Leave at</span><select id="t-start" class="field num max-sm:!px-1.5"></select></label>
+      <label class="min-w-0 col-span-3 lg:col-span-1"><span class="label">Home by</span><select id="t-end" class="field num max-sm:!px-1.5"></select></label>
     </div>
     <div class="mx-auto max-w-[1320px] px-4 sm:px-8 pb-2 text-[14px]">
       <button type="button" id="moreBtn" aria-expanded="false" aria-controls="more" class="sm:hidden link min-h-11">People, food, petrol, rain</button>
@@ -157,7 +158,7 @@
   <div class="mx-auto max-w-[1320px] px-4 sm:px-8 py-10 grid gap-8 md:grid-cols-2 text-[14px] text-stone">
     <div>
       <h2 class="label !text-ink mb-2">How the numbers work</h2>
-      <p class="max-w-[56ch]">Distances and travel times are estimated from map positions and usual traffic, not live roads. Petrol assumes 15 km per litre. Tolls are for a Class 1 car. Parking is not included. Tap Live time on any leg to see Google's current ETA.</p>
+      <p class="max-w-[56ch]">Distances and travel times are estimated from map positions and usual traffic, not live roads. Petrol assumes 15 km per litre. Tolls are for a Class 1 car. Parking is not included, in the total or in your budget. Tap Live time on any leg to see Google's current ETA.</p>
     </div>
     <div>
       <h2 class="label !text-ink mb-2">Before you go</h2>
