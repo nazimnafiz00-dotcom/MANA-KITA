@@ -78,5 +78,8 @@ All from Wikimedia Commons, cropped to 4:3 and made smaller. Each photo keeps it
 | galeri-sate.jpg | [Galeri Sate Kajang pada tahun 2014](https://commons.wikimedia.org/wiki/File:Galeri_Sate_Kajang_pada_tahun_2014.jpg) | Encik Tekateki | CC BY 4.0 |
 | tasik-cempaka.jpg | [BBB-Taman Tasik Cempaka](https://commons.wikimedia.org/wiki/File:BBB-Taman_Tasik_Cempaka.JPG) | Azreey | CC BY-SA 4.0 |
 | wetland-putrajaya.jpg | [Herons and storks on Lake Putra (26412977606)](https://commons.wikimedia.org/wiki/File:Herons_and_storks_on_Lake_Putra_%2826412977606%29.jpg) | Thomas Quine | CC BY 2.0 |
+| pantai-redang.jpg | [Cockle spats harvesting activity along the beach of Pantai Redang](https://commons.wikimedia.org/wiki/File:Cockle_spats_harvesting_activity_along_the_beach_of_Pantai_Redang.jpg) | Cerevisae | CC BY-SA 4.0 |
 | kl-forest.jpg | [Hutan Simpan Bukit Nanas 20260907](https://commons.wikimedia.org/wiki/File:Hutan_Simpan_Bukit_Nanas_20260907.jpg) | Rulwarih | CC BY 4.0 |
 | cendol-klang.jpg | [Chendol](https://commons.wikimedia.org/wiki/File:Chendol.JPG) | Terence Ong | CC BY 2.5 |
+| warung-ibu-ambeng.jpg | [Nasi ambeng 3](https://commons.wikimedia.org/wiki/File:Nasi_ambeng_3.jpg) | Misaochan2 | CC BY 4.0 |
+| sepinggan-bangi.jpg | [Nasi Lemak dengan Ayam Rendang dengan Sos chili](https://commons.wikimedia.org/wiki/File:Nasi_Lemak_dengan_Ayam_Rendang_dengan_Sos_chili.jpg) | Meandkancil2020 | CC BY-SA 4.0 |

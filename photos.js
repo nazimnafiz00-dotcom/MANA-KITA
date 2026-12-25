@@ -75,6 +75,9 @@ const PHOTOS = {
   "galeri-sate": {"file": "galeri-sate.jpg", "by": "Encik Tekateki", "licence": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Galeri_Sate_Kajang_pada_tahun_2014.jpg"},
   "tasik-cempaka": {"file": "tasik-cempaka.jpg", "by": "Azreey", "licence": "CC BY-SA 4.0", "page": "https://commons.wikimedia.org/wiki/File:BBB-Taman_Tasik_Cempaka.JPG"},
   "wetland-putrajaya": {"file": "wetland-putrajaya.jpg", "by": "Thomas Quine", "licence": "CC BY 2.0", "page": "https://commons.wikimedia.org/wiki/File:Herons_and_storks_on_Lake_Putra_(26412977606).jpg", "note": "Birds on Putrajaya Lake."},
+  "pantai-redang": {"file": "pantai-redang.jpg", "by": "Cerevisae", "licence": "CC BY-SA 4.0", "page": "https://commons.wikimedia.org/wiki/File:Cockle_spats_harvesting_activity_along_the_beach_of_Pantai_Redang.jpg", "note": "Cockle boats off the beach at low tide."},
   "kl-forest": {"file": "kl-forest.jpg", "by": "Rulwarih", "licence": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Hutan_Simpan_Bukit_Nanas_20260907.jpg", "note": "The Bukit Nanas forest sign."},
-  "cendol-klang": {"file": "cendol-klang.jpg", "by": "Terence Ong", "licence": "CC BY 2.5", "page": "https://commons.wikimedia.org/wiki/File:Chendol.JPG", "note": "Example of cendol, not taken here."}
+  "cendol-klang": {"file": "cendol-klang.jpg", "by": "Terence Ong", "licence": "CC BY 2.5", "page": "https://commons.wikimedia.org/wiki/File:Chendol.JPG", "note": "Example of cendol, not taken here."},
+  "warung-ibu-ambeng": {"file": "warung-ibu-ambeng.jpg", "by": "Misaochan2", "licence": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Nasi_ambeng_3.jpg", "note": "Example of nasi ambeng, not taken here."},
+  "sepinggan-bangi": {"file": "sepinggan-bangi.jpg", "by": "Meandkancil2020", "licence": "CC BY-SA 4.0", "page": "https://commons.wikimedia.org/wiki/File:Nasi_Lemak_dengan_Ayam_Rendang_dengan_Sos_chili.jpg", "note": "Example of nasi lemak, not taken here."}
 };
