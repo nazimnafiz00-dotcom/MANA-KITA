@@ -1,0 +1,45 @@
+# Mana Kita?
+
+Plan a day out around the Klang Valley. Choose where you start, where you want to go, the day, and the hours you have. You get three full-day plans with a map, prices, distances and travel times, and you can swap any stop.
+
+It is a plain website: no account, no server, no API key. Everything you save stays in your own browser.
+
+## Run it
+
+Open `index.html`, or serve the folder so the map tiles load too:
+
+    python3 -m http.server
+
+Then visit http://localhost:8000.
+
+## Put it online with GitHub Pages
+
+In the repository, go to **Settings > Pages**. Under **Build and deployment**, choose **Deploy from a branch**, then `main` and `/ (root)`, and save. The page address appears there after a minute or two.
+
+## Add or fix a place
+
+All places are in `places.js`, with every field explained at the top of the file. Copy an entry, change it, and run the checks (Node 18 or newer):
+
+    node --test
+
+For dietary status, please write down how you know, and only use `jakim` for a place with a current certificate.
+
+## What is estimated
+
+- Distance and time come from map positions and typical traffic, not live roads. Each leg has a link to Google Maps for the current time.
+- Tolls are rough one-way figures between areas for a Class 1 car. See `TOLL` in `planner.js`.
+- Petrol assumes 15 km per litre, at December 2026 RON95 prices. Update `FUEL` in `app.js` when prices change.
+- Opening hours, prices and halal status were gathered from public listings in December 2026. Some sources disagreed, and the notes on each place say so. Check before you go.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `index.html` | Page structure and styles |
+| `places.js` | Places, areas and starting towns |
+| `planner.js` | Builds and prices the plans |
+| `app.js` | Inputs, map, lists and forms |
+| `tests/` | Checks for the places and the planner |
+| `vendor/` | Leaflet 1.9.4 and the Tailwind CSS 4.1.13 browser build, with their licences |
+
+Map data © OpenStreetMap contributors.

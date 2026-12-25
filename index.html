@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mana Kita?</title>
+<meta name="description" content="Plan a day out around Shah Alam, KL, PJ, Putrajaya and Banting: pick a start, a destination, a day and a time window, and get three full plans with prices, distances and travel times.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=Instrument+Serif&display=swap">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<script src="vendor/tailwind/tailwind.js"></script>
+
+<!-- Plain CSS: paints the paper colour before Tailwind has compiled. -->
+<style>
+  html { background: #F6F4EF; color: #1C1B1A; color-scheme: light; }
+</style>
+
+<style type="text/tailwindcss">
+  /* The Tailwind browser build adds its own base import, so none is needed here. */
+
+  /* ---------- Design tokens ---------- */
+  @theme {
+    --color-paper:   #F6F4EF;
+    --color-surface: #FDFCF9;
+    --color-line:    #E2DDD5;
+    --color-ink:     #1C1B1A;
+    --color-stone:   #6E6A63;
+    --color-matcha:  #2F4F3E;
+    --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+    --font-sans:  "DM Sans", system-ui, sans-serif;
+  }
+
+  @layer base {
+    body { @apply bg-paper text-ink font-sans text-[15px] leading-relaxed antialiased; }
+    button, summary, select { @apply cursor-pointer; }
+    :focus-visible { outline: 2px solid var(--color-matcha); outline-offset: 2px; }
+    ::selection { background: var(--color-matcha); color: var(--color-surface); }
+  }
+
+  @layer components {
+    /* Small tracked caps, used for tags and field names */
+    .label { @apply text-[12px] leading-5 uppercase tracking-[0.1em] text-stone; }
+
+    /* Text tab with a bottom rule when active */
+    .tab { @apply shrink-0 min-h-11 text-[14px] text-stone border-b border-transparent whitespace-nowrap
+                  transition-colors duration-150 hover:text-ink; }
+    .tab[aria-pressed="true"] { @apply text-ink border-ink; }
+
+    /* Square-cornered toggle chip */
+    .chip { @apply min-h-9 px-3 text-[13px] text-stone border border-line bg-transparent
+                   transition-colors duration-150 hover:border-stone hover:text-ink; }
+    .chip[aria-pressed="true"] { @apply bg-ink border-ink text-surface; }
+
+    .btn { @apply min-h-11 px-4 text-[14px] font-medium border border-ink transition-colors duration-150
+                  hover:bg-ink hover:text-surface; }
+    .btn-solid { @apply min-h-11 px-4 text-[14px] font-medium border border-matcha bg-matcha text-surface
+                        transition-colors duration-150 hover:bg-ink hover:border-ink; }
+    .link { @apply underline decoration-line underline-offset-4 transition-colors duration-150 hover:decoration-matcha hover:text-matcha; }
+
+    .field { @apply w-full min-h-11 px-3 py-2 text-[16px] bg-surface border border-line rounded-none
+                    transition-colors duration-150 hover:border-stone focus:border-matcha focus:outline-none; }
+    .num { @apply tabular-nums whitespace-nowrap; }
+    .icon { @apply size-5 fill-none stroke-current; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Slide-over sheet: a native <dialog>, so focus trapping and Esc come free */
+    .sheet { @apply fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-[520px] bg-surface text-ink
+                    border-l border-line overflow-y-auto overscroll-contain p-0;
+             transform: translateX(24px); opacity: 0;
+             transition: transform .22s ease-out, opacity .22s ease-out, overlay .22s allow-discrete, display .22s allow-discrete; }
+    .sheet[open] { transform: none; opacity: 1; }
+    @starting-style { .sheet[open] { transform: translateX(24px); opacity: 0; } }
+    .sheet::backdrop { background: rgb(28 27 26 / .35); }
+
+    /* Map pins and the quiet fallback labels under the tiles */
+    .pin { @apply grid place-items-center size-7 rounded-full bg-matcha text-surface text-[13px] font-medium border border-surface tabular-nums; }
+    .pin-home { @apply bg-ink; }
+    .town { @apply text-[11px] text-stone whitespace-nowrap; }
+  }
+
+  /* Leaflet, toned to match the page */
+  .leaflet-container { background: #E9EBE6; font: inherit; }
+  .leaflet-tile-pane { filter: grayscale(.65) sepia(.12) brightness(1.03); }
+  .leaflet-bar, .leaflet-bar a { border-color: var(--color-line) !important; box-shadow: none !important; border-radius: 0 !important; color: var(--color-ink); }
+  .leaflet-container .leaflet-control-attribution { font-size: 11px; background: rgb(253 252 249 / .85); }
+  .leaflet-container a { color: inherit; }
+  .leaflet-tooltip { box-shadow: none; border-radius: 0; border-color: var(--color-line); color: var(--color-ink); }
+
+  .no-bar { scrollbar-width: none; }
+  .no-bar::-webkit-scrollbar { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+
+<body>
+
+<!-- ================= MASTHEAD ================= -->
+<header class="border-b border-line">
+  <div class="mx-auto max-w-[1320px] px-4 sm:px-8 flex flex-wrap items-center gap-x-8 pt-3 sm:py-3">
+    <h1 class="font-serif text-[34px] sm:text-[40px] leading-none">Mana Kita?</h1>
+    <button id="addBtn" class="link text-[14px] min-h-11 ml-auto sm:order-3 sm:ml-0">Add a Spot</button>
+    <nav id="views" aria-label="Views" class="no-bar w-full sm:w-auto sm:ml-auto flex gap-6 overflow-x-auto"></nav>
+  </div>
+</header>
+
+<!-- ================= PLANNER ================= -->
+<main id="planner">
+  <form id="trip" aria-label="Your trip" class="border-b border-line bg-surface">
+    <div class="mx-auto max-w-[1320px] px-4 sm:px-8 pt-4 pb-2 grid grid-cols-6 lg:grid-cols-[1.3fr_1.5fr_1fr_1fr_1fr] gap-3 max-sm:gap-2">
+      <label class="min-w-0 col-span-3 lg:col-span-1"><span class="label">From</span><select id="t-from" class="field max-sm:!px-1.5"></select></label>
+      <label class="min-w-0 col-span-3 lg:col-span-1"><span class="label">To</span><select id="t-to" class="field max-sm:!px-1.5"></select></label>
+      <label class="min-w-0 col-span-2 lg:col-span-1"><span class="label">Day</span><select id="t-date" class="field num max-sm:!px-1"></select></label>
+      <label class="min-w-0 col-span-2 lg:col-span-1"><span class="label">Leave at</span><select id="t-start" class="field num max-sm:!px-1.5"></select></label>
+      <label class="min-w-0 col-span-2 lg:col-span-1"><span class="label">Home by</span><select id="t-end" class="field num max-sm:!px-1.5"></select></label>
+    </div>
+    <div class="mx-auto max-w-[1320px] px-4 sm:px-8 pb-2 text-[14px]">
+      <button type="button" id="moreBtn" aria-expanded="false" aria-controls="more" class="sm:hidden link min-h-11">People, food, petrol, rain</button>
+      <div id="more" class="max-sm:hidden flex flex-wrap items-center gap-x-6">
+        <label class="flex items-center gap-2 text-stone">People
+          <select id="t-people" class="min-h-11 bg-transparent text-ink num"></select></label>
+        <label class="flex items-center gap-2 text-stone">Food
+          <select id="t-diet" class="min-h-11 bg-transparent text-ink"></select></label>
+        <label class="flex items-center gap-2 text-stone">Petrol
+          <select id="t-fuel" class="min-h-11 bg-transparent text-ink num"></select></label>
+        <label class="flex items-center gap-2 min-h-11"><input id="t-rain" type="checkbox" class="size-4 accent-matcha">Rainy day, stay indoors</label>
+      </div>
+    </div>
+    <p id="tripNote" role="status" class="mx-auto max-w-[1320px] px-4 sm:px-8 pb-3 text-[14px] text-matcha" hidden></p>
+  </form>
+
+  <div class="mx-auto max-w-[1320px] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,46%)] lg:border-x lg:border-line">
+    <!-- Map: above the plan on phones, beside it on wide screens -->
+    <div class="lg:order-2 lg:border-l border-line">
+      <div class="lg:sticky lg:top-0">
+        <div id="map" role="region" aria-label="Map of the plan" class="h-[240px] sm:h-[320px] lg:h-dvh lg:max-h-[860px] z-0 border-b border-line"></div>
+      </div>
+    </div>
+    <div class="min-w-0">
+      <div id="tabs" role="group" aria-label="Choose a plan" class="grid border-b border-line"></div>
+      <div id="plan" class="px-4 sm:px-8 pb-16"></div>
+    </div>
+  </div>
+</main>
+
+<!-- ================= ALL PLACES ================= -->
+<main id="places" class="mx-auto max-w-[1320px] px-4 sm:px-8 pb-20" hidden>
+  <div id="filters"></div>
+  <p id="count" aria-live="polite" class="text-[14px] text-stone num py-4"></p>
+  <ul id="grid" class="grid sm:grid-cols-2 lg:grid-cols-3 border-t border-l border-line"></ul>
+</main>
+
+<footer class="border-t border-line">
+  <div class="mx-auto max-w-[1320px] px-4 sm:px-8 py-10 grid gap-8 md:grid-cols-2 text-[14px] text-stone">
+    <div>
+      <h2 class="label !text-ink mb-2">How the numbers work</h2>
+      <p class="max-w-[56ch]">Distances and travel times are estimated from map positions and usual traffic, not live roads. Petrol assumes 15 km per litre. Tolls are for a Class 1 car. Parking is not included. Tap Live time on any leg to see Google's current ETA.</p>
+    </div>
+    <div>
+      <h2 class="label !text-ink mb-2">Before you go</h2>
+      <p class="max-w-[56ch]">Places were checked against public listings in December 2026. Hours change and halal certificates expire, so check the outlet's page for hours and Halal Malaysia for its certificate.</p>
+    </div>
+  </div>
+</footer>
+
+<!-- ================= PLACE DETAILS ================= -->
+<dialog id="detail" class="sheet" aria-labelledby="detailTitle"></dialog>
+
+<!-- ================= ADD A SPOT ================= -->
+<dialog id="drawer" class="sheet" aria-labelledby="drawerTitle">
+  <form id="form" class="px-5 sm:px-8 pb-10">
+    <div class="sticky top-0 z-10 -mx-5 sm:-mx-8 px-5 sm:px-8 bg-surface border-b border-line flex items-center justify-between min-h-16">
+      <h2 id="drawerTitle" class="font-serif text-[28px] leading-none">Add a Spot</h2>
+      <button type="button" data-close class="link text-[14px] min-h-11">Close</button>
+    </div>
+    <div class="grid gap-5 pt-6">
+      <p class="text-stone">Saved in this browser only, and suggested in your plans.</p>
+      <label><span class="label">Name</span>
+        <input id="f-name" name="name" class="field" required maxlength="80" autocomplete="off"></label>
+      <div class="grid grid-cols-2 gap-4">
+        <label class="min-w-0"><span class="label">Good for</span><select id="f-kind" name="kind" class="field"></select></label>
+        <label class="min-w-0"><span class="label">Area</span><select id="f-region" name="region" class="field"></select></label>
+      </div>
+      <label><span class="label">Google Maps link or coordinates</span>
+        <input id="f-pin" name="pin" class="field" maxlength="2000" autocomplete="off" aria-describedby="pinHelp">
+        <span id="pinHelp" class="block text-[13px] text-stone mt-1">Optional. Without it, distance is measured to the middle of the area.</span></label>
+      <div class="grid grid-cols-2 gap-4">
+        <label class="min-w-0"><span class="label">Opens</span><select id="f-opens" name="opens" class="field num"></select></label>
+        <label class="min-w-0"><span class="label">Closes</span><select id="f-closes" name="closes" class="field num"></select></label>
+        <label class="min-w-0"><span class="label">Cost for two (RM)</span>
+          <input id="f-cost" name="cost" type="number" inputmode="numeric" min="0" max="5000" step="1" class="field num" required></label>
+        <label class="min-w-0"><span class="label">Time there</span><select id="f-stay" name="stay" class="field num"></select></label>
+      </div>
+      <div><span class="label" id="closedLbl">Closed on</span>
+        <div id="f-closed" role="group" aria-labelledby="closedLbl" class="flex flex-wrap gap-x-4"></div></div>
+      <label class="flex items-center gap-2 min-h-11"><input id="f-indoor" name="indoor" type="checkbox" value="yes" class="size-4 accent-matcha">Indoors, fine when it rains</label>
+      <div class="border-t border-line pt-5 grid gap-5">
+        <label><span class="label">Dietary status</span><select id="f-diet" name="diet" class="field"></select></label>
+        <label><span class="label">How do you know?</span>
+          <input id="f-dietNote" name="dietNote" class="field" maxlength="200" placeholder="Certificate on the wall, asked the owner" autocomplete="off"></label>
+      </div>
+      <div class="border-t border-line pt-5 grid gap-5">
+        <label><span class="label">One line on the vibe</span>
+          <input id="f-vibe" name="vibe" class="field" maxlength="140" autocomplete="off"></label>
+        <label><span class="label">What to order or do</span><textarea id="f-order" name="order" rows="3" class="field" maxlength="500" placeholder="One item per line"></textarea></label>
+        <label><span class="label">Good to know</span><textarea id="f-know" name="know" rows="2" class="field" maxlength="400"></textarea></label>
+      </div>
+      <div class="flex items-center gap-6">
+        <button class="btn-solid">Save spot</button>
+        <button type="button" data-close class="link text-[14px] min-h-11">Cancel</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="places.js"></script>
+<script src="planner.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
