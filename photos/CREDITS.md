@@ -8,6 +8,7 @@ All from Wikimedia Commons, cropped to 4:3 and made smaller. Each photo keeps it
 | donkai.jpg | [Tsubame Grill's Hamburg steak](https://commons.wikimedia.org/wiki/File:Tsubame_Grill%27s_Hamburg_steak.jpg) | Kim Ahlström from Tokyo, Japan | CC BY 2.0 |
 | food-republic.jpg | [Food Republic Pavilion A1](https://commons.wikimedia.org/wiki/File:Food_Republic_Pavilion_A1.jpg) | PulauKakatua19 | CC BY-SA 4.0 |
 | nasi-kandar-pelita.jpg | [A plate of Nasi Kandar](https://commons.wikimedia.org/wiki/File:A_plate_of_Nasi_Kandar.jpg) | Kutubkhanah | CC BY-SA 4.0 |
+| nasi-lemak-wanjo.jpg | [Nasi Lemak Petron](https://commons.wikimedia.org/wiki/File:Nasi_Lemak_Petron.jpg) | Hj Faiz Hj Ismail | CC BY-SA 4.0 |
 | come-true-cafe.jpg | [Fluffy Japanese Pancake - Shibuya (41950827231)](https://commons.wikimedia.org/wiki/File:Fluffy_Japanese_Pancake_-_Shibuya_%2841950827231%29.jpg) | Ajay Suresh from New York, NY, USA | CC BY 2.0 |
 | feeka.jpg | [Mille crêpe](https://commons.wikimedia.org/wiki/File:Mille_cr%C3%AApe.jpg) | Laitr Keiows | CC BY-SA 3.0 |
 | tug-gelato.jpg | [Gelato Cones (Florence)](https://commons.wikimedia.org/wiki/File:Gelato_Cones_%28Florence%29.jpg) | Aaron | CC BY 2.0 |
@@ -36,6 +37,10 @@ All from Wikimedia Commons, cropped to 4:3 and made smaller. Each photo keeps it
 | icescape.jpg | [IOI City Mall Ice Rink](https://commons.wikimedia.org/wiki/File:IOI_City_Mall_Ice_Rink.jpg) | PulauKakatua19 | CC BY-SA 4.0 |
 | botani-putrajaya.jpg | [Botanical Garden in Putrajaya, Malaysia 02](https://commons.wikimedia.org/wiki/File:Botanical_Garden_in_Putrajaya,_Malaysia_02.jpg) | Frostpolar | CC BY-SA 4.0 |
 | bookxcess-cyberjaya.jpg | [Bookxcess The Starling (220115)](https://commons.wikimedia.org/wiki/File:Bookxcess_The_Starling_%28220115%29.jpg) | *angys* | CC BY-SA 4.0 |
+| umai-cafe.jpg | [Pisang goreng (fried bananas)](https://commons.wikimedia.org/wiki/File:Pisang_goreng_%28fried_bananas%29.jpg) | Wiki Farazi | CC BY-SA 4.0 |
+| mohd-chan-putrajaya.jpg | [IndonesianFood SapoTauhu](https://commons.wikimedia.org/wiki/File:IndonesianFood_SapoTauhu.JPG) | Jpatokal | CC BY-SA 4.0 |
+| haikaa-kantin.jpg | [Chicken chop,a unique dish of Malaysia](https://commons.wikimedia.org/wiki/File:Chicken_chop,a_unique_dish_of_Malaysia.jpg) | Shadowsnuggles | CC BY-SA 4.0 |
+| kopi-rumah-nenek.jpg | [Cup of coffee on café table](https://commons.wikimedia.org/wiki/File:Cup_of_coffee_on_caf%C3%A9_table.jpg) | Ssu | CC BY-SA 4.0 |
 | ahmad-cafe.jpg | [Nasi Kerabu Biru](https://commons.wikimedia.org/wiki/File:Nasi_Kerabu_Biru.jpg) | Encik Tekateki | CC BY-SA 4.0 |
 | pantai-morib.jpg | [Morib Beach](https://commons.wikimedia.org/wiki/File:Morib_Beach.jpg) | Ajayrb135 | CC BY-SA 4.0 |
 | bukit-jugra.jpg | [Bukit Jugra 1](https://commons.wikimedia.org/wiki/File:Bukit_Jugra_1.jpg) | Wiki Farazi | CC0 |
