@@ -45,21 +45,26 @@
   const all = () => [...custom.map(full), ...BUILT_IN];
   const byId = id => all().find(p => p.id === id);
 
+  /* ---------- Photos: files and credits are in photos.js ---------- */
+  const PLAIN = { eat: '<path d="M14 34h36a18 14 0 0 1-36 0zM10 34h44M24 26c-3-4 3-6 0-10M32 26c-3-4 3-6 0-10M40 26c-3-4 3-6 0-10"/>', sweet: '<path d="M16 26h28v10a14 12 0 0 1-28 0zM44 28h4a5 5 0 0 1 0 11h-5M12 52h36M26 20c-2-3 2-5 0-8M34 20c-2-3 2-5 0-8"/>', do: '<path d="M32 54S15 38 15 26a17 17 0 0 1 34 0c0 12-17 28-17 28z"/><circle cx="32" cy="26" r="6"/>' };
+  function photo(p, cls = '') {
+    const f = PHOTOS[p.id];
+    if (f) return `<img class="photo ${cls}" src="photos/${f.file}" alt="" loading="lazy" decoding="async">`;
+    return `<span class="photo ${cls} !grid place-items-center text-stone" aria-hidden="true"><svg viewBox="0 0 64 64" class="w-1/4 fill-none stroke-current" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${PLAIN[p.kinds[0]]}</svg></span>`;
+  }
+
   /* ---------- State ---------- */
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  const dates = {};
-  for (let i = 0; i < 21; i++) {
-    const d = new Date(today); d.setDate(d.getDate() + i);
-    dates[iso(d)] = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  }
-  const dayOf = date => new Date(date + 'T00:00').getDay();
-  const nextSaturday = Object.keys(dates).find(d => dayOf(d) === 6);
+  const firstDay = iso(today), dayOf = date => new Date(date + 'T00:00').getDay();
+  const goodDate = d => /^\d{4}-\d\d-\d\d$/.test(d) && d >= firstDay && !isNaN(new Date(d + 'T00:00'));
+  const saturday = new Date(today); saturday.setDate(saturday.getDate() + (6 - saturday.getDay()));
+  const longDate = d => new Date(d + 'T00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
   const saved = store.get('trip', {});
   const trip = {
     from: TOWNS[saved.from] ? saved.from : store.get('origin', 's') === 'b' ? 'banting' : 'shah-alam',
     to: REGIONS[saved.to] ? saved.to : 'kl',
-    date: dates[saved.date] ? saved.date : nextSaturday,
+    date: goodDate(saved.date) ? saved.date : iso(saturday),
     start: saved.start ?? 11, end: saved.end ?? 23, people: saved.people ?? 2, budget: BUDGET[saved.budget] ? saved.budget : 0,
     diet: DIET_FILTER[saved.diet] ? saved.diet : 'all', rain: !!saved.rain, seed: saved.seed ?? 0,
     fuel: store.get('fuel', 'budi') === 'full' ? 'full' : 'budi'
@@ -103,111 +108,103 @@
      ============================================================ */
   function renderTabs(t) {
     $('tabs').hidden = !plans.length;
-    $('tabs').style.gridTemplateColumns = `repeat(${plans.length || 1}, minmax(0, 1fr))`;
-    $('tabs').innerHTML = plans.map((p, i) => {
+    $('tabs').style.gridTemplateColumns = `repeat(${Math.max(plans.length, 2)}, minmax(0, 1fr))`;
+    $('when').textContent = `${longDate(trip.date)}, ${fromName()} to ${REGIONS[trip.to].name}`;
+    const used = [];
+    $('tabs').innerHTML = plans.map(p => {
       const s = Planner.schedule(t, p.stops, byId), on = p.id === active;
-      return `<button data-plan="${p.id}" aria-pressed="${on}" class="min-w-0 text-left px-3 sm:px-6 py-4 ${i ? 'border-l border-line' : 'sm:pl-8'} border-b-2 transition-colors duration-150 ${on ? 'bg-surface border-b-matcha' : 'border-b-transparent hover:bg-surface'}">
-        <span class="block text-[14px] leading-5 ${on ? '' : 'text-stone'}">${p.name}</span>
+      // Each plan leads with a photo the others have not used
+      const own = s.items.map(i => i.place).filter(x => PHOTOS[x.id]);
+      const lead = [...own.filter(x => p.id === 'food' ? x.kinds[0] !== 'do' : x.kinds[0] === 'do'), ...own].find(x => !used.includes(PHOTOS[x.id].file)) || own[0] || s.items[0]?.place;
+      if (lead && PHOTOS[lead.id]) used.push(PHOTOS[lead.id].file);
+      return `<button data-plan="${p.id}" aria-pressed="${on}" class="group min-w-0 text-left pb-3 border-b-2 transition-colors duration-150 ${on ? 'border-matcha' : 'border-transparent hover:border-line'}">
+        ${lead ? `<span class="block transition-opacity duration-150 ${on ? '' : 'opacity-70 group-hover:opacity-100'}">${photo(lead, 'sm:!aspect-[16/9]')}</span>` : ''}
+        <span class="block mt-3 text-[14px] sm:text-[16px] leading-5 ${on ? 'font-medium' : 'text-stone'}">${p.name}</span>
         <span class="block font-serif text-[26px] sm:text-[32px] leading-tight num">${rm(s.total)}</span>
-        <span class="block text-[13px] text-stone num !whitespace-normal">${p.stops.length} ${p.stops.length === 1 ? 'stop' : 'stops'}, ${km(s.km)}</span>
+        <span class="block text-[13px] text-stone num">${p.stops.length} ${p.stops.length === 1 ? 'stop' : 'stops'}</span>
       </button>`;
     }).join('');
   }
 
-  const legRow = (l, from, to) => `
-    <div class="grid grid-cols-[62px_28px_1fr] sm:grid-cols-[88px_28px_1fr] gap-x-3 items-center min-h-12 text-[13px] text-stone">
-      <span></span><span class="justify-self-center h-full border-l border-dashed border-stone/50" aria-hidden="true"></span>
-      <p class="flex flex-wrap gap-x-3"><span class="num">${span(l.min)} ${l.walk ? 'walk' : 'drive'}, ${km(l.km)}${l.toll ? `, toll about RM${l.toll.toFixed(2)}` : ''}</span>
-        <a class="link inline-flex items-center" target="_blank" rel="noopener" href="${esc(directions([from, to]))}">Live time</a></p>
-    </div>`;
+  const legRow = (l, from, to) => `<p class="py-3 text-[13px] pl-[124px] sm:pl-[224px]"><a class="link text-stone num" target="_blank" rel="noopener" title="Live time in Google Maps" href="${esc(directions([from, to]))}">${span(l.min)} ${l.walk ? 'walk' : 'drive'}, ${km(l.km)}</a></p>`;
 
   function choiceList(list, base) {
     if (!list.length) return `<p class="py-4 text-stone text-[14px]">Nothing else is open and close enough at this time.</p>`;
-    return `<ul class="border border-line bg-surface">${list.map((o, i) => `
-      <li class="${i ? 'border-t border-line' : ''}"><button data-choose="${i}" class="w-full text-left px-4 py-3 flex items-baseline gap-4 transition-colors duration-150 hover:bg-paper">
-        <span class="min-w-0 flex-1"><span class="block font-medium">${esc(o.place.name)}${status[o.place.id] === 'want' ? ' <span class="text-matcha font-normal">Nak Pergi</span>' : ''}</span>
-          <span class="block text-[13px] text-stone">${esc(o.place.tag)}, ${esc(o.place.where || REGIONS[o.place.region].name)}</span></span>
-        <span class="text-right text-[13px] text-stone shrink-0 num">${o.leg.walk ? span(o.leg.min) + ' walk' : span(o.leg.min) + ', ' + km(o.leg.km)}
-          <span class="block text-ink">${base === 'add' || Math.round(o.extra) ? `${o.extra >= 0 ? 'RM' + Math.round(o.extra) + ' more' : 'RM' + Math.round(-o.extra) + ' less'}` : 'Same price'}</span>${o.over ? '<span class="block text-matcha">Over budget</span>' : ''}</span>
-      </button></li>`).join('')}</ul>`;
+    return `<ul class="border-y border-line my-3">${list.map((o, i) => {
+      const extra = Math.round(o.extra);
+      return `<li class="${i ? 'border-t border-line' : ''}"><button data-choose="${i}" class="w-full text-left py-2.5 flex items-center gap-4 transition-colors duration-150 hover:bg-surface">
+        ${photo(o.place, '!w-[72px] shrink-0')}
+        <span class="min-w-0 flex-1"><span class="block font-medium leading-5">${esc(o.place.name)}</span>
+          <span class="block text-[13px] text-stone">${esc(o.place.tag)}, ${span(o.leg.min)} away${status[o.place.id] === 'want' ? ', Nak Pergi' : ''}</span></span>
+        <span class="text-right text-[13px] shrink-0 num">${base === 'add' ? (extra > 0 ? '+RM' + extra : 'Free') : extra > 0 ? '+RM' + extra : extra < 0 ? '\u2212RM' + -extra : 'Same price'}${o.over ? '<span class="block text-matcha">Over budget</span>' : ''}</span>
+      </button></li>`; }).join('')}</ul>`;
   }
 
   let choices = [];
+  const slot = () => open === 'add' ? current().stops.length : typeof open === 'string' ? +open.slice(4) : open;
   function renderPlan(t) {
-    const plan = current();
-    if (!plan) {
-      $('plan').innerHTML = `<div class="py-16"><p class="font-serif text-[28px] leading-tight">That is a short trip.</p><p class="mt-2 text-stone">Leave at least three hours between setting off and getting home.</p></div>`;
-      return null;
+    const plan = current(), s = plan && Planner.schedule(t, plan.stops, byId);
+    const empty = !plan || (!plan.stops.length && open !== 'add');
+    $('aside').hidden = empty;
+    if (empty) {
+      const [head, body] = !plan ? ['That is a short trip.', 'Leave at least three hours between setting off and getting home.']
+        : ['Nothing fits this trip.', t.budget ? `RM${t.budget} for ${t.people} may be too tight once petrol and toll are paid. Try a higher budget or a closer area.` : 'Try a longer day, a different food setting, or untick the rainy day box.'];
+      $('tabs').hidden = true;
+      $('plan').innerHTML = `<p class="font-serif text-[28px] leading-tight">${head}</p><p class="mt-2 text-stone max-w-[46ch]">${body}</p><button data-undo class="btn mt-6" ${undo ? '' : 'hidden'}>Undo</button>`;
+      return s ?? null;
     }
-    const s = Planner.schedule(t, plan.stops, byId), spare = t.end - s.finish;
-    if (!plan.stops.length && open !== 'add') {
-      $('plan').innerHTML = `<div class="py-16"><p class="font-serif text-[28px] leading-tight">Nothing fits this trip.</p><p class="mt-2 text-stone max-w-[46ch]">${t.budget ? `RM${t.budget} for ${t.people} may be too tight once petrol and toll are paid. Try a higher budget or a closer area.` : 'Try a longer day, a different food setting, or untick the rainy day box.'}</p>
-        <button data-undo class="btn mt-6" ${undo ? '' : 'hidden'}>Undo</button></div>`;
-      return s;
-    }
-    if (open !== null) choices = Planner.options(t, all(), byId, plan.stops, open === 'add' ? plan.stops.length : typeof open === 'string' ? +open.slice(4) : open, typeof open === 'string');
+    if (open !== null) choices = Planner.options(t, all(), byId, plan.stops, slot(), typeof open === 'string');
 
-    const mark = (time, pin, body) => `<div class="grid grid-cols-[62px_28px_1fr] sm:grid-cols-[88px_28px_1fr] gap-x-3 items-start"><p class="num text-[14px] pt-0.5">${time}</p>${pin}<div class="min-w-0">${body}</div></div>`;
-    const pin = (n, home) => `<span class="pin ${home ? 'pin-home' : ''}" aria-hidden="true">${n}</span>`;
-
+    const spare = t.end - s.finish, names = s.items.map(i => query(i.place));
     const rows = s.items.map((it, i) => {
-      const p = it.place, prev = i ? query(s.items[i - 1].place) : homeQuery();
-      const wait = it.start - it.arrive, gap = it.stop.gap;
-      return `<li>${gap ? `<p class="pl-[114px] sm:pl-[131px] pt-3 text-[13px] text-stone">${span(gap * 60)} free first. <button data-fill="${i}" aria-expanded="${open === 'fill' + i}" class="link min-h-9 text-ink font-medium">${open === 'fill' + i ? 'Never mind' : 'Add a stop here'}</button></p>${open === 'fill' + i ? `<div class="pl-[114px] sm:pl-[131px] pb-3">${choiceList(choices, 'add')}</div>` : ''}` : ''}
-        ${legRow(it.leg, prev, query(p))}
-        ${mark(`${clock(it.start)}<span class="block text-stone text-[13px]">to ${clock(it.leave)}</span>`, pin(i + 1), `
-          <div class="flex items-start justify-between gap-4">
-            <h2 class="font-serif text-[26px] leading-[1.1] break-words"><button data-open="${esc(p.id)}" class="text-left underline decoration-transparent decoration-1 underline-offset-4 hover:decoration-ink transition-colors duration-150">${esc(p.name)}</button></h2>
-            <p class="num font-medium pt-1">${it.cost ? rm(it.cost) : 'Free'}</p>
+      const p = it.place, wait = it.start - it.arrive, gap = it.stop.gap, food = p.kinds.includes('eat') || p.kinds.includes('sweet');
+      return `<li>
+        ${gap ? `<div class="pt-3 pl-[124px] sm:pl-[224px]"><p class="text-[14px]">${span(gap * 60)} free. <button data-fill="${i}" aria-expanded="${open === 'fill' + i}" class="link min-h-9 font-medium">${open === 'fill' + i ? 'Never mind' : 'Add a stop here'}</button></p></div>${open === 'fill' + i ? choiceList(choices, 'add') : ''}` : ''}
+        ${legRow(it.leg, i ? names[i - 1] : homeQuery(), names[i])}
+        <div class="grid grid-cols-[108px_minmax(0,1fr)] sm:grid-cols-[200px_minmax(0,1fr)] gap-4 sm:gap-6">
+          <button data-open="${esc(p.id)}" tabindex="-1" aria-hidden="true" class="relative self-start">${photo(p)}<span class="pin absolute left-2 top-2">${i + 1}</span></button>
+          <div>
+            <p class="text-[13px] text-stone num">${clock(it.start)} to ${clock(it.leave)}</p>
+            <h3 class="font-serif text-[24px] sm:text-[28px] leading-[1.1] break-words"><button data-open="${esc(p.id)}" class="text-left underline decoration-transparent decoration-1 underline-offset-4 hover:decoration-ink transition-colors duration-150">${esc(p.name)}</button></h3>
+            <p class="mt-1 text-[14px]"><span class="num">${it.cost ? rm(it.cost) : 'Free'}</span><span class="text-stone">, ${esc(p.tag)}</span>${food ? ` <span class="${p.diet === 'none' ? 'text-stone' : 'text-matcha'} whitespace-nowrap">${esc(p.badge || BADGE[p.diet])}</span>` : ''}</p>
+            ${it.warn ? `<p class="text-[14px] font-medium text-matcha">${it.warn}${wait > 0.5 && it.warn.includes('early') ? `, by ${span(Math.round(wait * 12) * 5)}` : ''}</p>` : ''}
+            <p class="flex gap-5 text-[14px]"><button data-swap="${i}" aria-expanded="${open === i}" class="link min-h-11 font-medium">${open === i ? 'Keep this one' : 'Swap'}</button>
+              <button data-remove="${i}" class="link min-h-11 text-stone" aria-label="Remove ${esc(p.name)}">Remove</button></p>
           </div>
-          <p class="text-[13px] text-stone">${esc(p.tag)}, ${esc(p.where || REGIONS[p.region].name)}</p>
-          ${p.vibe ? `<p class="mt-1 max-w-[52ch]">${esc(p.vibe)}</p>` : ''}
-          ${it.warn ? `<p class="mt-1 font-medium text-matcha">${it.warn}${wait > 0.5 && it.warn.includes('early') ? `, by ${span(Math.round(wait * 12) * 5)}` : ''}</p>` : ''}
-          <div class="flex flex-wrap items-center gap-x-5 text-[14px]">
-            ${p.kinds.includes('eat') || p.kinds.includes('sweet') ? `<span class="label ${p.diet === 'none' ? '' : '!text-matcha'}">${esc(p.badge || BADGE[p.diet])}</span>` : ''}
-            <button data-swap="${i}" aria-expanded="${open === i}" class="link min-h-11 font-medium">${open === i ? 'Keep this one' : 'Swap'}</button>
-            <button data-remove="${i}" class="link min-h-11 text-stone" aria-label="Remove ${esc(p.name)}">Remove</button>
-          </div>
-          ${open === i ? `<div class="pb-3">${choiceList(choices)}</div>` : ''}`)}</li>`;
+        </div>
+        ${open === i ? choiceList(choices) : ''}</li>`;
     }).join('');
 
-    const line = (a, b) => `<div class="flex justify-between gap-6 py-2 border-t border-line"><dt>${a}</dt><dd class="num">${b}</dd></div>`;
-    const stops = s.items.map(i => query(i.place));
     $('plan').innerHTML = `
-      <div class="pt-6">${mark(clock(t.start), pin('A', true), `<p class="font-medium pt-0.5">Leave ${esc(fromName())}</p>`)}</div>
+      <p class="font-medium">Leave ${esc(fromName())} at <span class="num">${clock(t.start)}</span></p>
       <ol>${rows}</ol>
-      <div class="grid grid-cols-[62px_28px_1fr] sm:grid-cols-[88px_28px_1fr] gap-x-3"><span></span><span class="justify-self-center h-full border-l border-dashed border-stone/50" aria-hidden="true"></span>
-        <div class="min-w-0"><button data-add aria-expanded="${open === 'add'}" class="link min-h-11 text-[14px] font-medium">${open === 'add' ? 'Never mind' : 'Add a stop'}</button>${open === 'add' ? `<div class="pb-3">${choiceList(choices, 'add')}</div>` : ''}</div></div>
-      ${s.home ? legRow(s.home, stops.at(-1), homeQuery()) : ''}
-      ${mark(clock(s.finish), pin('A', true), `<p class="font-medium pt-0.5">Back at ${esc(fromName())}</p>
-        <p class="text-[14px] ${s.late ? 'text-matcha font-medium' : 'text-stone'}">${s.late ? `${span(Math.max(5, Math.round(-spare * 12) * 5))} later than you wanted. Remove or swap a stop.` : spare >= 0.25 ? `${span(Math.round(spare * 12) * 5)} to spare` : 'Right on time'}</p>`)}
+      <p class="pl-[124px] sm:pl-[224px]"><button data-add aria-expanded="${open === 'add'}" class="link min-h-11 text-[14px] font-medium">${open === 'add' ? 'Never mind' : 'Add a stop'}</button></p>
+      ${open === 'add' ? choiceList(choices, 'add') : ''}
+      ${s.home && names.length ? legRow(s.home, names.at(-1), homeQuery()) : ''}
+      <p class="font-medium">Home at <span class="num">${clock(s.finish)}</span><span class="font-normal ${s.late ? 'text-matcha' : 'text-stone'}">${s.late ? `, ${span(Math.max(5, Math.round(-spare * 12) * 5))} late. Remove or swap a stop.` : spare >= 0.25 ? `, ${span(Math.round(spare * 12) * 5)} to spare` : ''}</span></p>
+      <p class="flex gap-6 mt-4 text-[14px]"><button data-shuffle class="link min-h-11">Try other places</button><button data-undo class="link min-h-11" ${undo ? '' : 'hidden'}>Undo</button></p>`;
 
-      <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
-        <a class="btn-solid inline-flex items-center" target="_blank" rel="noopener" href="${esc(directions([homeQuery(), ...stops, homeQuery()]))}">Open route in Google Maps</a>
+    const line = (a, b) => `<div class="flex justify-between gap-6 py-1"><dt class="text-stone">${a}</dt><dd class="num">${b}</dd></div>`;
+    $('side').innerHTML = `
+      <dl class="mt-6 text-[15px]">
+        ${line('Food and activities', rm(s.spend))}
+        ${line(`Petrol, ${km(s.km)}`, rm(s.petrol))}
+        ${line('Toll, estimated', rm(s.toll))}
+        <div class="flex justify-between items-baseline gap-6 pt-3 mt-2 border-t border-line"><dt class="font-medium">Total for ${t.people}</dt><dd class="font-serif text-[32px] leading-none num">${rm(s.total)}</dd></div>
+      </dl>
+      ${t.budget ? `<p class="text-[14px] text-matcha text-right">${s.total > t.budget ? `RM${Math.ceil(s.total - t.budget)} over your RM${t.budget} budget. Swap or remove a stop.` : `RM${Math.floor(t.budget - s.total)} left from your RM${t.budget} budget.`}</p>` : ''}
+      <div class="mt-5 grid gap-2">
+        <a class="btn-solid inline-flex items-center justify-center" target="_blank" rel="noopener" href="${esc(directions([homeQuery(), ...names, homeQuery()]))}">Open route in Google Maps</a>
         <button data-copy class="btn">Copy plan</button>
-        <button data-shuffle class="link min-h-11 text-[14px]">Try other places</button>
-        <button data-undo class="link min-h-11 text-[14px]" ${undo ? '' : 'hidden'}>Undo</button>
       </div>
-      <p id="copied" role="status" class="text-[14px] text-matcha mt-2"></p>
-
-      <section class="mt-8 max-w-[460px]">
-        <h2 class="label mb-2">Cost for ${t.people === 1 ? 'one' : t.people}</h2>
-        <dl class="text-[15px]">
-          ${line('Food and activities', rm(s.spend))}
-          ${line(`Petrol, ${km(s.km)}`, 'RM' + s.petrol.toFixed(2))}
-          ${line('Toll, estimated', 'RM' + s.toll.toFixed(2))}
-          <div class="flex justify-between items-baseline gap-6 py-3 border-t border-ink"><dt class="font-medium">Total</dt><dd class="num text-[22px] font-medium text-matcha">${rm(s.total)}</dd></div>
-        </dl>
-        ${t.budget ? `<p class="font-medium">${s.total > t.budget ? `RM${Math.ceil(s.total - t.budget)} over your RM${t.budget} budget. Swap or remove a stop.` : `RM${Math.floor(t.budget - s.total)} left from your RM${t.budget} budget.`}</p>` : ''}
-        <p class="text-[14px] text-stone num !whitespace-normal">${t.people > 1 ? `About ${rm(s.total / t.people)} each. ` : ''}${span(s.min)} on the road in total.</p>
-      </section>`;
+      <p id="copied" role="status" class="text-[14px] text-matcha mt-2"></p>`;
     return s;
   }
 
   /* The plan as plain text, for WhatsApp */
   function asText() {
     const t = forPlanner(), s = Planner.schedule(t, current().stops, byId);
-    return [`${fromName()} to ${REGIONS[trip.to].name}, ${new Date(trip.date + 'T00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`, '',
+    return [`${fromName()} to ${REGIONS[trip.to].name}, ${longDate(trip.date)}`, '',
       `${clock(t.start)}  Leave ${fromName()}`,
       ...s.items.map(i => `${clock(i.start)}  ${i.place.name}, ${i.place.where || REGIONS[i.place.region].name} (${i.cost ? rm(i.cost) : 'free'}, ${span(i.leg.min)} ${i.leg.walk ? 'walk' : 'drive'})`),
       `${clock(s.finish)}  Home`, '', `About ${rm(s.total)} for ${t.people}, ${km(s.km)}. Times are estimates.`,
@@ -238,16 +235,13 @@
     shown = key; layer.clearLayers();
     const icon = (n, home) => L.divIcon({ className: '', html: `<span class="pin ${home ? 'pin-home' : ''}">${n}</span>`, iconSize: [28, 28], iconAnchor: [14, 14] });
     const line = (pts, o) => L.polyline(pts, { color: '#2F4F3E', weight: 2, interactive: false, ...o }).addTo(layer);
-    const pts = items.map(i => [i.place.lat, i.place.lng]), home = [t.from.lat, t.from.lng];
-    if (pts.length) { line([home, pts[0]], { dashArray: '3 6' }); line(pts); line([pts.at(-1), home], { dashArray: '3 6' }); }
-    L.marker(home, { icon: icon('A', true), title: fromName(), alt: 'Start: ' + fromName() }).addTo(layer);
+    const pts = items.map(i => [i.place.lat, i.place.lng]), home = [t.from.lat, t.from.lng], near = Planner.crow(t.from, t.to) < 12;
+    line(pts, { opacity: 0.45 });
+    if (near) L.marker(home, { icon: icon('A', true), title: fromName(), alt: 'Start: ' + fromName() }).addTo(layer);
     items.forEach((it, i) => L.marker(pts[i], { icon: icon(i + 1), title: it.place.name, alt: `Stop ${i + 1}: ${it.place.name}`, zIndexOffset: 100 })
       .on('click', () => openDetail(it.place.id)).addTo(layer));
-    // Frame the stops; the start is included when that does not shrink them to a dot
-    const dest = L.latLngBounds(pts.length ? pts : [[t.to.lat, t.to.lng]]), withHome = L.latLngBounds([...pts, home, [t.to.lat, t.to.lng]]);
-    const near = Planner.crow(t.from, t.to) < 12;
     map.invalidateSize({ animate: false });
-    map.fitBounds(near || !pts.length ? withHome : dest, { padding: [36, 36], maxZoom: 15, animate: false });
+    map.fitBounds(L.latLngBounds([...pts, ...(near ? [home] : []), ...(pts.length ? [] : [[t.to.lat, t.to.lng]])]), { padding: [32, 32], maxZoom: 15, animate: false });
   }
 
   /* ============================================================
@@ -276,15 +270,12 @@
       : view === 'want' ? 'Nothing here yet. Save a place with its bookmark and plans will suggest it first.' : view === 'been' ? 'Nothing here yet. Mark a place as Dah Pergi and plans will leave it out.' : 'Nothing matches both filters.';
     $('grid').hidden = !list.length;
     $('grid').innerHTML = list.map(p => `
-      <li data-open="${esc(p.id)}" class="group flex flex-col p-5 sm:p-6 border-r border-b border-line cursor-pointer transition-colors duration-150 hover:bg-surface">
-        <div class="flex items-start justify-between gap-3"><p class="label pt-0.5">${esc(p.tag)}</p>${saveButton(p)}</div>
-        <h2 class="font-serif text-[28px] leading-[1.05] mt-2 break-words"><button data-open="${esc(p.id)}" class="text-left underline decoration-transparent decoration-1 underline-offset-4 group-hover:decoration-ink transition-colors duration-150">${esc(p.name)}</button></h2>
-        <p class="text-[13px] text-stone mt-1">${esc(p.where || REGIONS[p.region].name)}</p>
-        <p class="mt-2 mb-5 max-w-[44ch]">${esc(p.vibe)}</p>
-        <div class="mt-auto pt-2 border-t border-line flex justify-between gap-4 text-[14px]">
-          <p class="num !whitespace-normal">${esc(hoursText(p))}<span class="block text-stone text-[13px]">${esc(closedText(p))}</span></p>
-          <p class="text-right shrink-0"><span class="num">${p.cost ? rm(p.cost) + ' for two' : 'Free'}</span><span class="label block ${p.diet === 'none' ? '' : '!text-matcha'}">${esc(p.badge || BADGE[p.diet])}</span></p>
-        </div>
+      <li data-open="${esc(p.id)}" class="group cursor-pointer min-w-0">
+        ${photo(p)}
+        <div class="flex items-start justify-between gap-1 pt-3">
+          <h2 class="font-serif text-[21px] sm:text-[25px] leading-[1.1] break-words min-w-0"><button data-open="${esc(p.id)}" class="text-left underline decoration-transparent decoration-1 underline-offset-4 group-hover:decoration-ink transition-colors duration-150">${esc(p.name)}</button></h2>${saveButton(p)}</div>
+        <p class="mt-1 text-[14px]"><span class="num">${p.cost ? rm(p.cost) + ' for two' : 'Free'}</span><span class="text-stone">, ${esc(p.tag)}</span></p>
+        ${p.diet === 'none' ? '' : `<p class="text-[13px] text-matcha">${esc(BADGE[p.diet])}</p>`}
       </li>`).join('');
   }
 
@@ -301,7 +292,8 @@
         <div class="sticky top-0 z-10 -mx-5 sm:-mx-8 px-5 sm:px-8 bg-surface border-b border-line flex items-center justify-between gap-4 min-h-16">
           <p class="label">${esc(p.tag)}</p><button data-close class="link text-[14px] min-h-11">Close</button>
         </div>
-        <h2 id="detailTitle" class="font-serif text-[40px] leading-[1.02] mt-7 break-words">${esc(p.name)}</h2>
+        ${PHOTOS[p.id] ? `<figure class="-mx-5 sm:-mx-8">${photo(p)}<figcaption class="px-5 sm:px-8 pt-2 text-[12px] text-stone">${PHOTOS[p.id].note ? esc(PHOTOS[p.id].note) + ' ' : ''}Photo: <a class="link" target="_blank" rel="noopener" href="${esc(PHOTOS[p.id].page)}">${esc(PHOTOS[p.id].by)}</a>, ${esc(PHOTOS[p.id].licence)}</figcaption></figure>` : ''}
+        <h2 id="detailTitle" class="font-serif text-[40px] leading-[1.02] mt-6 break-words">${esc(p.name)}</h2>
         <p class="mt-2 text-stone">${esc(p.where || REGIONS[p.region].name)}</p>
         ${p.vibe ? `<p class="mt-4 text-[17px]">${esc(p.vibe)}</p>` : ''}
         <div class="flex flex-wrap gap-2 my-6">
@@ -359,7 +351,7 @@
     if (d.swap) return redraw(b, () => { open = open === +d.swap ? null : +d.swap; render(); });
     if ('add' in d) return redraw(b, () => { open = open === 'add' ? null : 'add'; render(); });
     if (d.fill) return redraw(b, () => { open = open === 'fill' + d.fill ? null : 'fill' + d.fill; render(); });
-    if (d.choose) { const i = open === 'add' ? plan.stops.length : typeof open === 'string' ? +open.slice(4) : open; change(choices[+d.choose].stops); return document.querySelector(`[data-swap="${i}"]`)?.focus({ preventScroll: true }); }
+    if (d.choose) { const i = slot(); change(choices[+d.choose].stops); return document.querySelector(`[data-swap="${i}"]`)?.focus({ preventScroll: true }); }
     if (d.remove) { change(Planner.remove(forPlanner(), plan.stops, byId, +d.remove)); return document.querySelector('[data-undo]')?.focus({ preventScroll: true }); }
     if ('undo' in d && undo) { plans.find(p => p.id === undo.id).stops = undo.stops; undo = null; open = null; save(); return render(); }
     if ('shuffle' in d) return redraw(b, () => { trip.seed++; replan(); });
@@ -398,7 +390,7 @@
     const byName = Object.fromEntries(Object.entries(TOWNS).map(([k, t]) => [k, t.name]).sort((a, b) => a[1].localeCompare(b[1])));
     $('t-from').innerHTML = options({ ...byName, me: 'My location' }, trip.from);
     $('t-to').innerHTML = options(Object.fromEntries(Object.entries(REGIONS).map(([k, r]) => [k, r.name])), trip.to);
-    $('t-date').innerHTML = options(dates, trip.date);
+    $('t-date').min = firstDay; $('t-date').value = trip.date;
     const times = (a, b) => range(a, b, 0.5).map(t => `<option value="${t}">${clock(t)}</option>`).join('');
     $('t-start').innerHTML = times(6, 21); $('t-start').value = trip.start;
     $('t-end').innerHTML = times(9, 26); $('t-end').value = trip.end;
@@ -409,11 +401,16 @@
     $('t-rain').checked = trip.rain;
   }
   $('trip').addEventListener('submit', e => e.preventDefault());
-  $('moreBtn').onclick = () => {                              // phones only: the second row folds away
-    const shut = $('more').classList.toggle('max-sm:hidden');
-    $('moreBtn').setAttribute('aria-expanded', !shut); $('moreBtn').textContent = shut ? 'People, food, petrol, rain' : 'Fewer options';
-  };
-  $('trip').addEventListener('change', e => {
+  /* The rest of the settings stay folded, summed up in one line */
+  function sumUp() {
+    const bits = [trip.people === 1 ? '1 person' : trip.people + ' people', trip.diet === 'all' ? 'any food' : DIET_FILTER[trip.diet], trip.rain && 'rainy day'].filter(Boolean);
+    $('moreBtn').textContent = $('more').hidden ? bits.join(', ') + '. Change' : 'Done';
+    $('moreBtn').setAttribute('aria-expanded', !$('more').hidden);
+  }
+  $('moreBtn').onclick = () => { $('more').hidden = !$('more').hidden; sumUp(); };
+  /* Open the calendar from anywhere on the field, not only its small icon */
+  $('t-date').addEventListener('click', e => { try { e.currentTarget.showPicker(); } catch {} });
+  $('trip').addEventListener('change', e => { queueMicrotask(sumUp);
     const el = e.target, key = el.id.slice(2); note('');
     if (key === 'from' && el.value === 'me') {
       const back = m => { el.value = trip.from; note(m); };
@@ -426,6 +423,7 @@
         here = { ...at, name: 'Your location', zone: town.zone }; trip.from = 'me'; note(''); replan();
       }, () => back('Your location is not available here. Choose the nearest town instead.'), { timeout: 10000 });
     }
+    if (key === 'date' && !goodDate(el.value)) { el.value = trip.date; return note('Choose today or a later date.'); }
     trip[key] = key === 'rain' ? el.checked : ['start', 'end', 'people', 'budget'].includes(key) ? +el.value : el.value;
     if (!trip.budget && (key === 'people' || key === 'fuel')) { save(); return render(); }      // same plan, new prices
     trip.seed = 0; replan();
@@ -490,8 +488,8 @@
   $('addBtn').onclick = () => openForm();
 
   /* ---------- Start: reuse the last plan if it is still valid ---------- */
-  fillTrip(); startMap();
-  if (dates[saved.date] && Array.isArray(saved.plans) && saved.plans.length && saved.plans.every(p => Planner.STYLES[p.id] && p.stops?.every(s => byId(s.id)))) {
+  fillTrip(); sumUp(); startMap();
+  if (goodDate(saved.date) && Array.isArray(saved.plans) && saved.plans.length && saved.plans.every(p => Planner.STYLES[p.id] && p.stops?.every(s => byId(s.id)))) {
     plans = saved.plans; active = plans.some(p => p.id === saved.active) ? saved.active : plans[0].id; render();
   } else replan();
 }

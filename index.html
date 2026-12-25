@@ -76,6 +76,8 @@
     /* Map pins and the quiet fallback labels under the tiles */
     .pin { @apply grid place-items-center size-7 rounded-full bg-matcha text-surface text-[13px] font-medium border border-surface tabular-nums; }
     .pin-home { @apply bg-ink; }
+    /* Photos: fixed shape, so nothing jumps while they load */
+    .photo { @apply block w-full aspect-[4/3] object-cover bg-line; }
     .town { @apply text-[11px] text-stone whitespace-nowrap; }
   }
 
@@ -100,7 +102,7 @@
 
 <!-- ================= MASTHEAD ================= -->
 <header class="border-b border-line">
-  <div class="mx-auto max-w-[1320px] px-4 sm:px-8 flex flex-wrap items-center gap-x-8 pt-3 sm:py-3">
+  <div class="mx-auto max-w-[1240px] px-4 sm:px-8 flex flex-wrap items-center gap-x-8 pt-3 sm:py-3">
     <h1 class="font-serif text-[34px] sm:text-[40px] leading-none">Mana Kita?</h1>
     <button id="addBtn" class="link text-[14px] min-h-11 ml-auto sm:order-3 sm:ml-0">Add a Spot</button>
     <nav id="views" aria-label="Views" class="no-bar w-full sm:w-auto sm:ml-auto flex gap-6 overflow-x-auto"></nav>
@@ -108,19 +110,19 @@
 </header>
 
 <!-- ================= PLANNER ================= -->
-<main id="planner">
+<main id="planner" class="pb-20">
   <form id="trip" aria-label="Your trip" class="border-b border-line bg-surface">
-    <div class="mx-auto max-w-[1320px] px-4 sm:px-8 pt-4 pb-2 grid grid-cols-6 lg:grid-cols-[1.3fr_1.5fr_1fr_1fr_1fr_1fr] gap-3 max-sm:gap-2">
+    <div class="mx-auto max-w-[1240px] px-4 sm:px-8 pt-4 grid grid-cols-6 lg:grid-cols-[1.3fr_1.5fr_1.1fr_1fr_1fr_1fr] gap-3 max-sm:gap-2">
       <label class="min-w-0 col-span-3 lg:col-span-1"><span class="label">From</span><select id="t-from" class="field max-sm:!px-1.5"></select></label>
       <label class="min-w-0 col-span-3 lg:col-span-1"><span class="label">To</span><select id="t-to" class="field max-sm:!px-1.5"></select></label>
-      <label class="min-w-0 col-span-3 lg:col-span-1"><span class="label">Day</span><select id="t-date" class="field num max-sm:!px-1"></select></label>
+      <label class="min-w-0 col-span-3 lg:col-span-1"><span class="label">Date</span><input id="t-date" type="date" required class="field num cursor-pointer max-sm:!px-2"></label>
       <label class="min-w-0 col-span-3 lg:col-span-1 lg:order-last"><span class="label">Total budget</span><select id="t-budget" class="field num max-sm:!px-1.5"></select></label>
       <label class="min-w-0 col-span-3 lg:col-span-1"><span class="label">Leave at</span><select id="t-start" class="field num max-sm:!px-1.5"></select></label>
       <label class="min-w-0 col-span-3 lg:col-span-1"><span class="label">Home by</span><select id="t-end" class="field num max-sm:!px-1.5"></select></label>
     </div>
-    <div class="mx-auto max-w-[1320px] px-4 sm:px-8 pb-2 text-[14px]">
-      <button type="button" id="moreBtn" aria-expanded="false" aria-controls="more" class="sm:hidden link min-h-11">People, food, petrol, rain</button>
-      <div id="more" class="max-sm:hidden flex flex-wrap items-center gap-x-6">
+    <div class="mx-auto max-w-[1240px] px-4 sm:px-8 py-1 text-[14px] flex flex-wrap items-center gap-x-6">
+      <button type="button" id="moreBtn" aria-expanded="false" aria-controls="more" class="link min-h-11"></button>
+      <div id="more" class="contents" hidden>
         <label class="flex items-center gap-2 text-stone">People
           <select id="t-people" class="min-h-11 bg-transparent text-ink num"></select></label>
         <label class="flex items-center gap-2 text-stone">Food
@@ -130,39 +132,42 @@
         <label class="flex items-center gap-2 min-h-11"><input id="t-rain" type="checkbox" class="size-4 accent-matcha">Rainy day, stay indoors</label>
       </div>
     </div>
-    <p id="tripNote" role="status" class="mx-auto max-w-[1320px] px-4 sm:px-8 pb-3 text-[14px] text-matcha" hidden></p>
+    <p id="tripNote" role="status" class="mx-auto max-w-[1240px] px-4 sm:px-8 pb-3 text-[14px] text-matcha" hidden></p>
   </form>
 
-  <div class="mx-auto max-w-[1320px] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,46%)] lg:border-x lg:border-line">
-    <!-- Map: above the plan on phones, beside it on wide screens -->
-    <div class="lg:order-2 lg:border-l border-line">
-      <div class="lg:sticky lg:top-0">
-        <div id="map" role="region" aria-label="Map of the plan" class="h-[240px] sm:h-[320px] lg:h-dvh lg:max-h-[860px] z-0 border-b border-line"></div>
-      </div>
-    </div>
-    <div class="min-w-0">
-      <div id="tabs" role="group" aria-label="Choose a plan" class="grid border-b border-line"></div>
-      <div id="plan" class="px-4 sm:px-8 pb-16"></div>
+  <div class="mx-auto max-w-[1240px] px-4 sm:px-8">
+    <h2 id="when" class="font-serif text-[26px] sm:text-[32px] leading-tight pt-6 pb-4"></h2>
+    <div id="tabs" role="group" aria-label="Choose a plan" class="grid gap-2 sm:gap-5"></div>
+    <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14 pt-8">
+      <div id="plan" class="min-w-0"></div>
+      <!-- Map and cost: after the stops on phones, beside them on wide screens -->
+      <aside id="aside" class="max-lg:mt-10">
+        <div class="lg:sticky lg:top-6">
+          <div id="map" role="region" aria-label="Map of the plan" class="h-[260px] lg:h-[300px] z-0"></div>
+          <div id="side"></div>
+        </div>
+      </aside>
     </div>
   </div>
 </main>
 
 <!-- ================= ALL PLACES ================= -->
-<main id="places" class="mx-auto max-w-[1320px] px-4 sm:px-8 pb-20" hidden>
+<main id="places" class="mx-auto max-w-[1240px] px-4 sm:px-8 pb-20" hidden>
   <div id="filters"></div>
   <p id="count" aria-live="polite" class="text-[14px] text-stone num py-4"></p>
-  <ul id="grid" class="grid sm:grid-cols-2 lg:grid-cols-3 border-t border-l border-line"></ul>
+  <ul id="grid" class="grid grid-cols-2 lg:grid-cols-4 gap-x-3 sm:gap-x-6 gap-y-8 sm:gap-y-10"></ul>
 </main>
 
 <footer class="border-t border-line">
-  <div class="mx-auto max-w-[1320px] px-4 sm:px-8 py-10 grid gap-8 md:grid-cols-2 text-[14px] text-stone">
+  <div class="mx-auto max-w-[1240px] px-4 sm:px-8 py-10 grid gap-8 md:grid-cols-2 text-[14px] text-stone">
     <div>
       <h2 class="label !text-ink mb-2">How the numbers work</h2>
-      <p class="max-w-[56ch]">Distances and travel times are estimated from map positions and usual traffic, not live roads. Petrol assumes 15 km per litre. Tolls are for a Class 1 car. Parking is not included, in the total or in your budget. Tap Live time on any leg to see Google's current ETA.</p>
+      <p class="max-w-[56ch]">Distances and travel times are estimated from map positions and usual traffic, not live roads. Petrol assumes 15 km per litre. Tolls are for a Class 1 car. Parking is not included, in the total or in your budget. Tap a travel time to see Google's current ETA.</p>
     </div>
     <div>
       <h2 class="label !text-ink mb-2">Before you go</h2>
       <p class="max-w-[56ch]">Places were checked against public listings in December 2026. Hours change and halal certificates expire, so check the outlet's page for hours and Halal Malaysia for its certificate.</p>
+      <p class="max-w-[56ch] mt-3">Many food photos show an example of the dish, not the shop itself. Open a place to see what its photo shows and who took it. Photos are from Wikimedia Commons.</p>
     </div>
   </div>
 </footer>
@@ -219,6 +224,7 @@
 
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="places.js"></script>
+<script src="photos.js"></script>
 <script src="planner.js"></script>
 <script src="app.js"></script>
 </body>
